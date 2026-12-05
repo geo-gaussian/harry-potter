@@ -2,7 +2,8 @@
 
 set -eu
 
-echo "Checking Go formatting, vet, and tests..."
+echo "Checking spelling, Go formatting, vet, and tests..."
+make check-spelling
 make check-fmt
 make vet
 make test

@@ -22,6 +22,7 @@ should also follow [AGENTS.md](./AGENTS.md).
 Use British English and relevant emojis in project-authored Markdown headings
 at levels 1–3. Preserve external names and required managed headings. Follow
 EditorConfig and `gofmt`; use `.yaml` for new project-authored YAML files.
+Run `make check-spelling` for the British English spelling check.
 
 Describe the change, impact, and exact validation performed in the pull request.
 For vulnerabilities, follow [SECURITY.md](./SECURITY.md) rather than filing a

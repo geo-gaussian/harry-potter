@@ -3,7 +3,7 @@ ALIASES    := hp harry potter
 MODULE     := codeberg.org/zatarain/harry-potter
 DESTDIR    ?= /usr/local/bin
 
-.PHONY: build clean install uninstall lint vet fmt check-fmt test coverage tidy
+.PHONY: build clean install uninstall lint vet fmt check-fmt check-spelling test coverage tidy
 
 build:
 	@VERSION=$$(git describe --tags --always --dirty 2>/dev/null || echo dev); \
@@ -40,6 +40,9 @@ fmt:
 
 check-fmt:
 	@test -z "$$(gofmt -l .)" || { gofmt -l .; exit 1; }
+
+check-spelling:
+	pnpm run lint:spelling
 
 test:
 	go test -race -count=1 ./...

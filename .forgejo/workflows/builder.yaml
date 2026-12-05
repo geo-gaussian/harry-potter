@@ -19,6 +19,18 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - uses: https://github.com/pnpm/action-setup@v4
+
+      - name: Install spelling dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check spelling
+        run: make check-spelling
+
       - name: Check formatting
         run: make check-fmt
 
@@ -81,7 +93,7 @@ jobs:
           GOARCH: ${{ matrix.architecture }}
         run: make build BINARY=harry-potter-${{ matrix.operating-system }}-${{ matrix.architecture }}
 
-      - name: Upload artifact
+      - name: Upload artefact
         uses: actions/upload-artifact@v7
         with:
           name: harry-potter-${{ matrix.operating-system }}-${{ matrix.architecture }}

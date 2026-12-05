@@ -5,7 +5,9 @@
 Do not commit credentials, private data, or sensitive configuration. Redact
 secrets and host-specific information from examples, logs, and reports.
 Review dependency changes and use `go mod verify` to check downloaded modules
-against the recorded checksums.
+against the recorded checksums. The spelling tools use a pnpm lockfile and
+disabled install scripts; review dependency changes and keep that protection
+enabled.
 
 Jail management can require elevated privileges and can affect host files,
 networking, firewall rules, and isolation boundaries. Treat inputs and image

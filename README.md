@@ -238,6 +238,7 @@ make fmt     # gofmt
 make vet     # go vet
 make lint    # golangci-lint (requires golangci-lint in PATH)
 make test    # go test ./...
+make check-spelling  # British English spelling (requires Node.js and pnpm)
 ```
 
 ## 📜 License
