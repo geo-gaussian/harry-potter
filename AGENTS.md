@@ -1,0 +1,41 @@
+# 🤖 Agent Guidance
+
+Read [CONTRIBUTING.md](./CONTRIBUTING.md), [DEVELOPMENT.md](./DEVELOPMENT.md),
+and [ARCHITECTURE.md](./ARCHITECTURE.md) before making relevant changes.
+
+## 🧭 Working Approach
+
+- Inspect existing code and preserve unrelated work. Keep changes focused.
+- For substantial features, use `/speckit-specify`, review the specification,
+  then use `/speckit-plan`, `/speckit-tasks`, and `/speckit-implement` as
+  appropriate. Review the plan before implementing it.
+- The constitution is an unapproved template. Establish project principles
+  with `/speckit-constitution` and maintainer review before treating them as
+  binding.
+- Preserve managed Spec Kit assets and their testing adaptation unless the task
+  or a Spec Kit update requires changes. Do not treat scaffold commands or
+  proposed architecture as implemented behaviour.
+
+## 🛠️ Implementation and Verification
+
+- Follow existing Go conventions, run `gofmt`, and use the checks in the
+  development guide. Add focused tests for new or changed behaviour and
+  relevant failure cases.
+- Surface errors explicitly. Validate untrusted input and pass command
+  arguments separately instead of constructing shell commands.
+- FreeBSD jail, filesystem, network, and firewall operations affect the host.
+  Avoid privileged or destructive operations on a developer's host; use an
+  isolated FreeBSD environment for integration tests and report what was not
+  verified.
+- Keep project-owned shell scripts POSIX-compatible. Spec Kit-managed scripts
+  use Bash and are exempt.
+
+## 📝 Documentation and Security
+
+- Write project-authored prose in British English, with relevant emojis in
+  Markdown headings at levels 1–3. Preserve headings and filenames required by
+  managed tools.
+- Update documentation when verified behaviour changes. Never claim that a
+  feature or check is complete without evidence.
+- Keep secrets and sensitive host data out of source, logs, examples, and
+  fixtures. Follow [SECURITY.md](./SECURITY.md).

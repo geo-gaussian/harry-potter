@@ -1,8 +1,12 @@
 # 🧙 harry-potter
 
-**harry-potter** (`hp`, `harry`, `potter`) is a command-line tool for managing FreeBSD jails. It provides a unified interface for the full lifecycle of jails: building and distributing images, running and inspecting jails, managing virtual networks and persistent volumes, and monitoring system-wide resource usage.
+**harry-potter** (`hp`, `harry`, `potter`) is a Go command-line scaffold for a FreeBSD jail manager. It aims to provide a unified interface for jail lifecycle, images, networks, volumes, and system monitoring.
 
-## ✨ Features
+> **Status:** Jail, image, network, volume, system, and registry operations are
+> not implemented yet. Their commands currently return a not-implemented error.
+> The examples below describe the intended interface, not working operations.
+
+## ✨ Intended Features
 
 - **Familiar CLI** — identical command structure and flags to what experienced system operators already know
 - **Jail lifecycle** — create, start, stop, restart, pause, kill, remove jails and inspect their state
@@ -14,7 +18,10 @@
 - **Structured output** — format any listing as a table, JSON, or Go template string
 - **System overview** — disk usage, live event stream, and system-wide prune
 
-## 📋 Requirements
+## 📋 Intended Runtime Requirements
+
+These are target requirements for the planned runtime, not a verified support
+policy for the current scaffold.
 
 - FreeBSD 13.0 or later
 - Root or appropriate `jail(8)` privileges
@@ -40,7 +47,10 @@ The binary is installed as `harry-potter`. Three symlinks pointing to the same b
 | `harry`  | `harry-potter` |
 | `potter` | `harry-potter` |
 
-## 🚀 Quick start
+## 🚀 Intended Quick Start
+
+These commands are examples of the intended workflow and do not yet manage
+jails or images.
 
 ```sh
 # Pull a base image
@@ -173,7 +183,8 @@ hp update      hp wait        hp build
 
 ## 📄 Jailfile
 
-A `Jailfile` defines the steps to build a jail image, analogous to a `Dockerfile`:
+The planned `Jailfile` would define the steps to build a jail image, analogous
+to a `Dockerfile`. Image building is not implemented:
 
 ```dockerfile
 FROM freebsd:14.4-RELEASE
@@ -189,7 +200,9 @@ CMD ["/usr/local/sbin/nginx", "-g", "daemon off;"]
 
 ## 🔧 Configuration
 
-harry-potter reads `~/.harry-potter/config.yaml` on startup. A minimal example:
+The CLI attempts to read `~/.harry-potter/config.yaml` on startup. The
+following illustrates proposed settings; the scaffold does not yet apply them
+to jail operations:
 
 ```yaml
 data_dir: /var/db/harry-potter
@@ -212,6 +225,11 @@ templates:
 Pass a custom path with the global `--config` flag.
 
 ## 🧑‍💻 Development
+
+See [DEVELOPMENT.md](./DEVELOPMENT.md) for setup, checks, the optional Git hook,
+and the spec-driven workflow. [ARCHITECTURE.md](./ARCHITECTURE.md) describes
+the current scaffold; [CONTRIBUTING.md](./CONTRIBUTING.md) and
+[AGENTS.md](./AGENTS.md) provide contributor and agent guidance.
 
 ```sh
 make build   # compile to bin/harry-potter

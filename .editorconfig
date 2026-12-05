@@ -84,7 +84,7 @@ indent_style = space
 indent_size = 2
 max_line_length = 100
 
-# TypeScript / JavaScript
+# TypeScript
 [*.{ts,tsx,js,jsx,mjs,cjs}]
 indent_style = space
 indent_size = 2

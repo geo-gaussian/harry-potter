@@ -1,0 +1,8 @@
+#!/bin/sh
+
+set -eu
+
+echo "Checking Go formatting, vet, and tests..."
+make check-fmt
+make vet
+make test
