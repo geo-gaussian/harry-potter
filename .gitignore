@@ -12,12 +12,25 @@
 # Test binary, built with `go test -c`
 *.test
 
+# Code coverage profiles and other test artefacts
+*.out
+coverage.html
+coverage.txt
+coverage.xml
+coverage-report/
+*.coverprofile
+profile.cov
+
 # Output of the go coverage tool, specifically when used with LiteIDE
 *.out
 
 # Dependency directories (remove the comment below to include it)
 # vendor/
 node_modules/
+pnpm-debug.log*
+/bin/
+/dist/
+/provider_code_spec.json
 
 # Go workspace file
 go.work
@@ -28,3 +41,12 @@ go.work.sum
 
 # AI Agents Settings
 .claude/**
+
+# Editor/IDE
+.vscode/*
+!.vscode/settings.json
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
