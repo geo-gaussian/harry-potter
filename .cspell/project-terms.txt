@@ -1,0 +1,17 @@
+Codeberg
+epair
+Forgejo
+FreeBSD
+gofmt
+golangci
+Jailfile
+harry-potter
+myapp
+nullfs
+pnpm
+pypi
+rctl
+sass
+speckit
+zatarain
+zroot

@@ -1,0 +1,9 @@
+#!/bin/sh
+
+set -eu
+
+echo "Checking spelling, Go formatting, vet, and tests..."
+make check-spelling
+make check-fmt
+make vet
+make test
