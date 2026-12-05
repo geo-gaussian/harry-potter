@@ -40,6 +40,7 @@ overrides:
       - .github/workflows/*.yaml
       - .forgejo/workflows/*.yaml
     ignoreRegExpList:
+      - '/synchronize\b/g'
       - '/actions\/upload-artifact\b/g'
   - filename: command/root.go
     ignoreRegExpList:
