@@ -2,12 +2,15 @@
 
 ## 🚀 Getting Started
 
-Read [DEVELOPMENT.md](./DEVELOPMENT.md) for setup and checks and
-[ARCHITECTURE.md](./ARCHITECTURE.md) for the current scaffold. Coding agents
-should also follow [AGENTS.md](./AGENTS.md).
+Read [DEVELOPMENT.md](./DEVELOPMENT.md) for setup and checks,
+[BRD.md](./BRD.md) for the phased requirements baseline, and
+[ARCHITECTURE.md](./ARCHITECTURE.md) for the current scaffold and planned
+design. Coding agents should also follow [AGENTS.md](./AGENTS.md).
 
 ## 🧭 Making Changes
 
+- Check the current phase in [BRD.md](./BRD.md). Implement Phase 1 scope first;
+  do not pull later-phase behaviour forward without a reviewed specification.
 - Use the Spec Kit workflow for substantial feature work; review the
   specification and plan before implementation.
 - Keep changes focused and preserve unrelated work. Update documentation when

@@ -1,11 +1,15 @@
 # 🤖 Agent Guidance
 
 Read [CONTRIBUTING.md](./CONTRIBUTING.md), [DEVELOPMENT.md](./DEVELOPMENT.md),
-and [ARCHITECTURE.md](./ARCHITECTURE.md) before making relevant changes.
+[BRD.md](./BRD.md), and [ARCHITECTURE.md](./ARCHITECTURE.md) before making
+relevant changes.
 
 ## 🧭 Working Approach
 
 - Inspect existing code and preserve unrelated work. Keep changes focused.
+- Check the current phase in [BRD.md](./BRD.md) and implement only that phase's
+  scope. Do not pull later-phase behaviour forward without a reviewed
+  specification.
 - For substantial features, use `/speckit-specify`, review the specification,
   then use `/speckit-plan`, `/speckit-tasks`, and `/speckit-implement` as
   appropriate. Review the plan before implementing it.

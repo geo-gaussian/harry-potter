@@ -36,6 +36,10 @@ its configured runner. Neither workflow currently runs FreeBSD jail
 integration tests. Test privileged or destructive behaviour only in an
 isolated FreeBSD environment, and report any platform coverage not performed.
 
+Coverage is reported and uploaded, but no threshold is enforced yet. The BRD
+requires a coverage gate and a FreeBSD E2E job from Phase 1, so both are
+outstanding work rather than current guarantees.
+
 ## 🪝 Optional Git Hook
 
 To opt in to the repository's pre-commit hook, run:
@@ -62,6 +66,10 @@ through `/speckit-plan`, `/speckit-tasks`, and `/speckit-implement`. The
 bundled workflow has review gates for the spec and plan. Use
 `/speckit-constitution` with maintainer review to replace the example
 constitution; its placeholders are not approved project policy.
+
+The phased requirements baseline is [BRD.md](./BRD.md). Each phase needs its
+own specification under `specs/` before implementation; the BRD records intent
+and acceptance criteria, not proof that a capability exists.
 
 The managed task template and task and implementation skills call for focused
 tests for changed executable behaviour and relevant failure cases; they do not
