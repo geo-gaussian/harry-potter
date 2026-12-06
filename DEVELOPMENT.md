@@ -36,9 +36,24 @@ its configured runner. Neither workflow currently runs FreeBSD jail
 integration tests. Test privileged or destructive behaviour only in an
 isolated FreeBSD environment, and report any platform coverage not performed.
 
-Coverage is reported and uploaded, but no threshold is enforced yet. The BRD
-requires a coverage gate and a FreeBSD E2E job from Phase 1, so both are
-outstanding work rather than current guarantees.
+Coverage is reported and uploaded. From Phase 1, CI enforces 100% statement
+coverage per package, including adapters; only `main.go`, generated code and
+the `osExecRunner` wrapper are excluded. Do not satisfy the gate with a single
+repository-wide percentage.
+
+Adapter tests replay golden fixtures under `testdata/`, captured from a real
+FreeBSD host. To refresh them:
+
+1. Confirm the pinned FreeBSD release in the phase specification.
+2. Run the recorded commands (`zfs -H -p`, `jls --libxo json`, `pfctl`) on the
+   test host.
+3. Replace the fixtures and update the version stamp in the same reviewed
+   change.
+4. Run `make test` and the E2E suite. E2E is the source of truth: a unit test
+   that passes while E2E fails is a defect in the unit test.
+
+Privileged runs use a dedicated file-backed pool and a test `pf` anchor on the
+FreeBSD test host, never production datasets or the live ruleset.
 
 ## 🪝 Optional Git Hook
 

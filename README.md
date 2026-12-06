@@ -48,16 +48,21 @@ policy for the current scaffold.
 | **5 — Distribution** | Registry pull/push, image tagging, save and load. | Planned |
 
 See [BRD.md](./BRD.md) for requirements, acceptance criteria, and the rationale
-for this order.
+for this order. Work is tracked in GitHub issues and the `harry-potter MVP`
+project board.
 
 ## 📦 Installation
 
 ```sh
-git clone https://codeberg.org/zatarain/harry-potter.git
+git clone https://github.com/geo-gaussian/harry-potter.git
 cd harry-potter
 make build
 make install   # installs harry-potter and creates hp, harry, potter symlinks in /usr/local/bin
 ```
+
+GitHub is the canonical repository for the MVP. A move to Codeberg may follow
+after the MVP is implemented; the Go module path will be reconciled at that
+point.
 
 ### 🔗 Command aliases
 

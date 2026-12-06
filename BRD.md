@@ -1,7 +1,7 @@
 # 📋 Business Requirements
 
 **Project:** harry-potter (`hp`, `harry`, `potter`)
-**Document version:** 2.0 (consolidated)
+**Document version:** 2.1 (consolidated, scheduled)
 **Status:** Draft — phased baseline, not yet approved
 **Date:** 6 December 2026
 
@@ -157,23 +157,35 @@ These are recorded so that they are not mistaken for defects or final design:
 
 ### ✅ Testing and Code Quality
 
-- All OS-level interactions (`zfs`, `jail`, `jexec`, `pfctl`) must sit behind
-  interfaces so that business logic is testable deterministically on any
-  platform.
-- Pure-logic packages must reach 100% statement coverage, and every error path
-  and decision branch must have a test. Go reports statement coverage only, so
-  the intent of "branch coverage" is enforced through review and explicit
-  failure-case tests rather than a tool flag; CI must enforce a coverage
-  threshold so that the gate is real.
+- All OS-level interactions (`zfs`, `jail`, `jexec`, `jls`, `pfctl`) must sit
+  behind interfaces, with a `CommandRunner` seam beneath the adapters, so that
+  every adapter is testable without executing a host command.
+- **100% statement coverage per package, including adapters.** Only `main.go`,
+  generated code and the thin `osExecRunner` wrapper are excluded; the wrapper
+  is exercised with real harmless commands rather than mocks.
+- Go reports statement coverage only, so "branch coverage" is enforced through
+  review and explicit failure-case tests rather than a tool flag. CI must
+  enforce the per-package threshold, not a single repository-wide percentage.
+- Adapter tests replay golden fixtures recorded from a real FreeBSD host and
+  stored under `testdata/`. Each fixture set records the FreeBSD version and
+  the command that produced it, and fixtures are refreshed only as a reviewed
+  change after a version change.
+- Prefer machine-readable output (`zfs -H -p`, `jls --libxo json`) to reduce
+  fixture fragility; `pfctl` text output is the exception and needs the most
+  care.
 - An automated E2E suite must run on a real FreeBSD host or virtual machine
-  using memory-backed disks (`mdconfig` plus `zpool create`), exercising real
-  dataset cloning, jail isolation and `pf` routing without risking the host.
+  using memory-backed or file-backed pools (`mdconfig` plus `zpool create`),
+  exercising real dataset cloning, jail isolation and `pf` routing without
+  risking the host.
 - E2E must include teardown verification and at least one failure-injection
-  case, so that partial failure does not leave orphaned state.
+  case, so that partial failure does not leave orphaned state. A unit test that
+  passes while E2E fails is treated as a defect in the unit test.
 - CI must run a FreeBSD job from Phase 1. Development on non-FreeBSD hosts uses
   mocks and cross-compilation, and any behaviour not verified there must be
   reported as such.
-- Privileged or destructive tests must never run on a developer's host.
+- Privileged or destructive tests must never run on a developer's host or
+  against a production pool. Test datasets live under a dedicated pool and
+  dataset root.
 - Builds must be deterministic: identical inputs must produce identical layer
   hashes.
 
@@ -264,7 +276,10 @@ required:
 - `NetworkManager`: address allocation, interface attachment and `pf` anchor
   updates;
 - `StateStore`: container, image and port-allocation metadata plus an
-  append-only event log.
+  append-only event log;
+- `CommandRunner`: executes a host command with separate arguments and returns
+  stdout, stderr and an exit code, so that adapters never call `os/exec`
+  directly and can be tested against a fake runner.
 
 The existing `internal/jail` types already model mounts, resources, network
 endpoints and repository/tag/digest image identity. Phase 1 must populate these
@@ -288,23 +303,42 @@ concurrency requirements later demand it.
 
 ## 🗓️ Milestones
 
-Timeline is indicative. Phases 3 to 5 are unscheduled until reviewed.
+Effort assumes one engineer working 40 hours a week with agentic coding
+assistance, basic-to-medium FreeBSD experience, and a home FreeBSD server used
+as the test host. The estimate is roughly 55 attended engineer-days, scheduled
+over 14 weeks with a final buffer week.
 
-| Milestone | Scope | Target |
+| Week | Dates | Scope |
 | :--- | :--- | :--- |
-| **M1** | Repository and CI setup, including a FreeBSD job; system interfaces with mocked unit tests; `init`; state store skeleton. | Week 1 |
-| **M2** | `pull`, container lifecycle, dual runtime modes, `ps`/`exec`/`stop`/`rm`, reconciliation. | Weeks 2–2.5 |
-| **M3** | `pf` anchor port mapping and the `mdconfig`-backed E2E suite; Phase 1 complete. | Week 3.5 |
-| **M4** | `Jailfile` parser and content-addressable layer caching; Phase 2 complete. | Weeks 4–4.5 |
-| **M5** | Documentation, CLI reference generation and coverage audit; MVP release. | Weeks 5–6 |
+| 1 | 7–13 Dec 2026 | Safety setup, `CommandRunner`, interfaces, CI coverage gate, state skeleton, Phase 1 spec |
+| 2 | 14–20 Dec | `init` and the ZFS adapter |
+| 3 | 21–27 Dec | `pull`: download, checksum, extraction |
+| 4 | 28 Dec–3 Jan | Image identity, escaping, state store, reconciliation |
+| 5 | 4–10 Jan 2027 | Jail adapter, `run`, `ps` |
+| 6 | 11–17 Jan | `exec`, `stop`, `rm`, teardown, crash recovery |
+| 7 | 18–24 Jan | Dual runtime modes and interactive `-it` |
+| 8 | 25–31 Jan | `pfctl` adapter and port mapping |
+| 9 | 1–7 Feb | E2E harness, fixtures, failure injection |
+| 10 | 8–14 Feb | Phase 1 hardening and coverage audit; Phase 1 complete |
+| 11 | 15–21 Feb | `Jailfile` parser |
+| 12 | 22–28 Feb | Build engine and layer caching |
+| 13 | 1–7 Mar | Cache invalidation, `tag`, `history`; Phase 2 complete |
+| 14 | 8–14 Mar | Documentation, CLI reference, example validation, audit |
+| 15 | 15–21 Mar | Buffer and MVP release |
+
+Issue tracking groups these weeks into three milestones: Phase 1 (weeks 1–10),
+Phase 2 (weeks 11–13) and MVP release (weeks 14–15). Work is tracked in GitHub
+issues and the `harry-potter MVP` project board.
 
 ## ⚠️ Risks and Mitigations
 
 | Risk | Mitigation |
 | :--- | :--- |
-| `pf` rule errors lock out host SSH access. | Isolate all rules in the `harry-potter` anchor and run network E2E only in ephemeral FreeBSD virtual machines. |
+| `pf` rule errors lock out host SSH access. | Isolate all rules in the `harry-potter` anchor, test against a dedicated pool and anchor, and keep console access before any privileged run. |
 | `dataset is busy` when destroying recently stopped jails. | Unmount `devfs` and `nullfs` deterministically, then retry with bounded backoff. |
-| The 100% coverage ambition slows iteration or distorts design towards over-mocking. | Restate the gate measurably (statement coverage on pure logic plus explicit branch tests), enforce it in CI from the start, and test real behaviour through E2E. |
+| The 100% coverage ambition slows iteration or distorts design towards over-mocking. | Enforce the gate per package from day 1, keep adapters thin, replay golden fixtures captured from a real host, and treat E2E as the source of truth. |
+| Adapter fixtures drift from real FreeBSD output after an upgrade. | Stamp each fixture set with the FreeBSD version and command, pin the supported release, and refresh fixtures only as a reviewed change. |
+| Characterisation tests assert what the code does rather than what it should do. | Pair every adapter test with E2E coverage of the same behaviour and review error-classification tables by hand. |
 | Phase 1 address aliasing becomes permanent because the migration path is ignored. | Record `network_mode`, keep `NetworkManager` abstract and schedule Phase 4 explicitly. |
 | State drifts from reality after crashes or manual changes. | Reconcile against `jls` and `zfs list` on startup; verify teardown after failure injection. |
 | Base image archives are corrupted or tampered with. | Verify SHA256 against published checksums, pin mirrors and fail closed. |
@@ -328,8 +362,12 @@ binding.
 ## ❓ Assumptions and Open Decisions
 
 - **Host baseline:** FreeBSD 13.0 or later, ZFS required and `pf` enabled. The
-  minimum supported release must be confirmed against the kernel-version check
-  before it is stated as a support policy.
+  minimum supported release must be pinned before fixtures are captured, and
+  confirmed against the kernel-version check, before it is stated as a support
+  policy.
+- **Test host:** a home FreeBSD server with a boot environment, a dedicated
+  file-backed test pool and console access. Production datasets and the live
+  `pf` ruleset are never used for testing.
 - **Kernel-version check:** the comparison mechanism is not yet chosen; it must
   be verified on the target release rather than assumed.
 - **FreeBSD CI:** the runner or provider for the E2E job is not yet chosen.
@@ -337,3 +375,6 @@ binding.
   and may be re-sequenced.
 - **Dataset name encoding:** the reversible escaping scheme for `repository:tag`
   identities is to be defined in the Phase 1 specification.
+- **Canonical repository:** GitHub `geo-gaussian/harry-potter` for the MVP; a
+  move to Codeberg may follow after the MVP is implemented. The Go module path
+  must be reconciled with the canonical repository.

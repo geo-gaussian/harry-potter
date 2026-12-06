@@ -16,7 +16,9 @@ design. Coding agents should also follow [AGENTS.md](./AGENTS.md).
 - Keep changes focused and preserve unrelated work. Update documentation when
   verified behaviour changes.
 - Add focused tests for changed executable behaviour and relevant failure
-  cases. Run applicable checks and report results and omissions.
+  cases. Adapter changes require golden-fixture refresh with an updated
+  FreeBSD version stamp. Run applicable checks and report results and
+  omissions.
 - Preserve the managed Spec Kit integration unless the change or its update
   requires it. Do not submit secrets or sensitive host details.
 

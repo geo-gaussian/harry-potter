@@ -52,11 +52,13 @@ depends on narrow interfaces for host interaction:
 - `NetworkManager`: address allocation, interface attachment and `pf` anchor
   updates;
 - `StateStore`: container, image and port-allocation metadata plus an
-  append-only event log.
+  append-only event log;
+- `CommandRunner`: executes a host command with separate arguments and returns
+  stdout, stderr and an exit code.
 
 Host adapters call `zfs`, `jail`, `jexec`, `jls` and `pfctl` with separate
-arguments. Business logic must not invoke host tools directly, so that it is
-testable deterministically on any platform.
+arguments, always through `CommandRunner`. Business logic must not invoke host
+tools directly, so that it is testable deterministically on any platform.
 
 ### 🗂️ ZFS Dataset Layout
 
@@ -113,6 +115,25 @@ The MVP is a direct, root-privileged CLI with no daemon. Commands query the host
 for live state, persist durable state through `StateStore`, and invoke host
 tools with separate arguments. A daemon may be considered only if
 observability or concurrency requirements later demand it.
+
+### ✅ Testing Strategy
+
+Every package, including adapters, targets 100% statement coverage. Only
+`main.go`, generated code and the `osExecRunner` wrapper are excluded; the
+wrapper is covered with real harmless commands.
+
+Adapters are tested twice:
+
+- **Unit tests** run against a fake `CommandRunner` and replay golden fixtures
+  under `testdata/`. Fixtures are captured from a real FreeBSD host, and each
+  set records the FreeBSD version and the command that produced it.
+- **E2E tests** run the same behaviour against a real host, using a dedicated
+  file-backed pool and a test `pf` anchor. E2E is the source of truth: a unit
+  test that passes while E2E fails is a defect in the unit test.
+
+Machine-readable output (`zfs -H -p`, `jls --libxo json`) is preferred to keep
+fixtures stable; `pfctl` text output is the most fragile and is reviewed when
+the pinned FreeBSD release changes.
 
 ## 🔭 Open Decisions
 

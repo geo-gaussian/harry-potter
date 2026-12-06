@@ -10,6 +10,7 @@ Jailfile
 jailctl
 jexec
 Linuxulator
+libxo
 mdconfig
 myapp
 nullfs

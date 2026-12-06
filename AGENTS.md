@@ -24,7 +24,8 @@ relevant changes.
 
 - Follow existing Go conventions, run `gofmt`, and use the checks in the
   development guide. Add focused tests for new or changed behaviour and
-  relevant failure cases.
+  relevant failure cases. Maintain the 100% per-package coverage gate,
+  including adapters, and refresh golden fixtures only as a reviewed change.
 - Surface errors explicitly. Validate untrusted input and pass command
   arguments separately instead of constructing shell commands.
 - FreeBSD jail, filesystem, network, and firewall operations affect the host.
