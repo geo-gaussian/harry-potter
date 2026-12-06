@@ -37,8 +37,10 @@ relevant changes.
 
 ## 📝 Documentation and Security
 
-- Write project-authored prose in British English, with relevant emojis in
-  Markdown headings at levels 1–3. Preserve headings and filenames required by
+- Write project-authored prose in British English, starting every Markdown
+  heading at levels 1–3 with a relevant emoji. This includes `README.md`, the
+  repository documents, specifications, GitHub issue bodies, pull request
+  descriptions and release notes. Preserve headings and filenames required by
   managed tools.
 - Update documentation when verified behaviour changes. Never claim that a
   feature or check is complete without evidence.

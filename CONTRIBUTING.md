@@ -24,11 +24,15 @@ design. Coding agents should also follow [AGENTS.md](./AGENTS.md).
 
 ## 📝 Style and Review
 
-Use British English and relevant emojis in project-authored Markdown headings
-at levels 1–3. Preserve external names and required managed headings. Follow
-EditorConfig and `gofmt`; use `.yaml` for new project-authored YAML files.
-Run `make check-spelling` for the British English spelling check.
+Project-authored Markdown uses British English, and every heading at levels 1
+to 3 starts with a relevant emoji, for example `## 🗂️ Dataset Layout`. This
+covers the repository documents, specifications, issue bodies, pull request
+descriptions and release notes. Preserve external names and headings that a
+managed tool requires verbatim. Follow EditorConfig and `gofmt`; use `.yaml`
+for new project-authored YAML files. Run `make check-spelling` for the British
+English spelling check.
 
-Describe the change, impact, and exact validation performed in the pull request.
+Describe the change, impact, and exact validation performed in the pull request,
+applying the same heading style there.
 For vulnerabilities, follow [SECURITY.md](./SECURITY.md) rather than filing a
 public issue.

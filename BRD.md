@@ -199,6 +199,8 @@ These are recorded so that they are not mistaken for defects or final design:
 - Documentation updated when verified behaviour changes; no capability claimed
   without evidence.
 - Project prose in British English, checked by the existing spelling gate.
+- Every project-authored Markdown heading at levels 1 to 3 starts with a
+  relevant emoji, including issue bodies and pull request descriptions.
 
 ### 🔐 Security and Isolation
 

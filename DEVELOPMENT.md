@@ -74,6 +74,23 @@ skills are excluded; add project-specific terminology to
 `.cspell/project-terms.txt` and keep exceptions for external identifiers
 narrowly scoped.
 
+## 📝 Documentation Style
+
+Project-authored prose uses British English. Every Markdown heading at levels 1
+to 3 starts with a relevant emoji, for example `## 🗂️ Dataset Layout`; the emoji
+is the first character of the heading text. Levels 4 to 6 may omit them, but
+consistency within a document is preferred.
+
+The rule covers every project-authored Markdown surface: `README.md`, the
+repository documents, specifications under `specs/`, GitHub issue bodies, pull
+request descriptions and release notes. It does not apply to code comments,
+commands inside fenced blocks, generated files, or headings and filenames that
+a managed tool requires verbatim; keep those unchanged and note the exemption
+in review.
+
+`make check-spelling` checks British English spelling. No automated check
+enforces the emoji rule yet, so reviewers check it.
+
 ## 🧭 Spec-Driven Work
 
 For substantial features, use `/speckit-specify`, review the spec, and proceed
