@@ -375,6 +375,7 @@ binding.
   and may be re-sequenced.
 - **Dataset name encoding:** the reversible escaping scheme for `repository:tag`
   identities is to be defined in the Phase 1 specification.
-- **Canonical repository:** GitHub `geo-gaussian/harry-potter` for the MVP; a
-  move to Codeberg may follow after the MVP is implemented. The Go module path
-  must be reconciled with the canonical repository.
+- **Canonical repository:** GitHub `geo-gaussian/harry-potter` for the MVP, and
+  the Go module path matches it. A move to Codeberg may follow after the MVP is
+  implemented; the module path and import paths change in the same change if
+  that move happens.

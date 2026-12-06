@@ -1,4 +1,4 @@
-module codeberg.org/zatarain/harry-potter
+module github.com/geo-gaussian/harry-potter
 
 go 1.22
 

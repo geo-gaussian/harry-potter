@@ -1,6 +1,6 @@
 package main
 
-import "codeberg.org/zatarain/harry-potter/command"
+import "github.com/geo-gaussian/harry-potter/command"
 
 func main() {
 	command.Execute()

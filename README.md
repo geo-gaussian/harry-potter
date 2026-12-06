@@ -60,9 +60,9 @@ make build
 make install   # installs harry-potter and creates hp, harry, potter symlinks in /usr/local/bin
 ```
 
-GitHub is the canonical repository for the MVP. A move to Codeberg may follow
-after the MVP is implemented; the Go module path will be reconciled at that
-point.
+GitHub is the canonical repository for the MVP, and the Go module path is
+`github.com/geo-gaussian/harry-potter`. A move to Codeberg may follow after the
+MVP is implemented; the module path and import paths change with it.
 
 ### 🔗 Command aliases
 
