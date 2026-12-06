@@ -26,6 +26,8 @@ relevant changes.
   development guide. Add focused tests for new or changed behaviour and
   relevant failure cases. Maintain the 100% per-package coverage gate,
   including adapters, and refresh golden fixtures only as a reviewed change.
+- Use the templates in `.github/` for pull requests and issues, keeping their
+  sections and checklist items rather than inventing a structure.
 - Surface errors explicitly. Validate untrusted input and pass command
   arguments separately instead of constructing shell commands.
 - FreeBSD jail, filesystem, network, and firewall operations affect the host.

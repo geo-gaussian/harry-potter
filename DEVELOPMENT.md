@@ -91,6 +91,23 @@ in review.
 `make check-spelling` checks British English spelling. No automated check
 enforces the emoji rule yet, so reviewers check it.
 
+## 🧾 Templates
+
+The files in `.github/` are authoritative:
+
+- `pull_request_template.md` structures every pull request as Summary, Testing,
+  and Impact and Documentation.
+- `ISSUE_TEMPLATE/*.md` structures issues by kind: `task.md` for delivery
+  tasks, `bug_report.md` for defects, `feature_request.md` for proposals,
+  `documentation_issue.md` for documentation gaps, and `troubleshooting.md` for
+  questions.
+
+The web interface applies the matching template automatically. From the command
+line, open the form with `gh pr create --web` or `gh issue create --web`, or
+read the template file and keep its headings and checklist when supplying a
+body non-interactively. Do not replace the template structure with a free-form
+body.
+
 ## 🧭 Spec-Driven Work
 
 For substantial features, use `/speckit-specify`, review the spec, and proceed
