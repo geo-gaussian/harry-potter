@@ -15,10 +15,12 @@ ignorePaths:
   - bin
   - go.mod
   - pnpm-lock.yaml
+  - .specify/integrations/**
   - .specify/scripts/**
   - .specify/templates/**
   - .specify/workflows/speckit/**
   - .github/skills/**
+  - .opencode/**
 
 dictionaryDefinitions:
   - name: project-terms
