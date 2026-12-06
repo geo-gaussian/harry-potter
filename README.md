@@ -2,40 +2,67 @@
 
 **harry-potter** (`hp`, `harry`, `potter`) is a Go command-line scaffold for a FreeBSD jail manager. It aims to provide a unified interface for jail lifecycle, images, networks, volumes, and system monitoring.
 
-> **Status:** Jail, image, network, volume, system, and registry operations are
-> not implemented yet. Their commands currently return a not-implemented error.
-> The examples below describe the intended interface, not working operations.
+> **Status:** the repository is a CLI scaffold. Jail, image, network, volume,
+> system, and registry operations are not implemented yet and currently return a
+> not-implemented error. The examples below describe the intended interface, not
+> working operations. [BRD.md](./BRD.md) records the phased plan; Phase 1 (MVP
+> core) covers `init`, `pull`, `run`, `ps`, `exec`, `stop`, `rm`, `images` and
+> `rmi`.
 
 ## ✨ Intended Features
 
-- **Familiar CLI** — identical command structure and flags to what experienced system operators already know
-- **Jail lifecycle** — create, start, stop, restart, pause, kill, remove jails and inspect their state
-- **Image management** — build custom jail images from a `Jailfile`, pull from registries, tag, push, save, and load
-- **Virtual networking** — define virtual networks backed by `epair(4)` and `bridge(4)`, connect jails at runtime
-- **Persistent volumes** — manage named volumes via `nullfs` mounts or ZFS datasets
-- **Resource limits** — enforce CPU and memory quotas through FreeBSD's `rctl(8)` subsystem
-- **Port forwarding** — expose jail services to the host network through `pf(4)` rules
-- **Structured output** — format any listing as a table, JSON, or Go template string
-- **System overview** — disk usage, live event stream, and system-wide prune
+Phases refer to the delivery plan in [BRD.md](./BRD.md).
+
+| Feature | Description | Phase |
+| --- | --- | --- |
+| **Familiar CLI** | Identical command structure and flags to what experienced system operators already know. | 1 |
+| **Jail lifecycle** | Create, start, stop, restart, pause, kill, remove jails and inspect their state. | 1 (core), 3 (full) |
+| **Image management** | Fetch base images, build custom jail images from a `Jailfile`, tag, push, save, and load. | 1 (base), 2 (build), 5 (registry) |
+| **Virtual networking** | Define virtual networks backed by `epair(4)` and `bridge(4)`, connect jails at runtime. | 4 |
+| **Persistent volumes** | Manage named volumes via `nullfs` mounts or ZFS datasets. | 3 |
+| **Resource limits** | Enforce CPU and memory quotas through FreeBSD's `rctl(8)` subsystem. | 3 |
+| **Port forwarding** | Expose jail services to the host network through `pf(4)` rules. | 1 |
+| **Structured output** | Format any listing as a table, JSON, or Go template string. | 3 |
+| **System overview** | Disk usage, live event stream, and system-wide prune. | 3 |
 
 ## 📋 Intended Runtime Requirements
 
 These are target requirements for the planned runtime, not a verified support
 policy for the current scaffold.
 
-- FreeBSD 13.0 or later
+- FreeBSD 13.0 or later (minimum release still to be confirmed)
 - Root or appropriate `jail(8)` privileges
-- ZFS recommended (`kern.features.zfs=1`) for image layering and snapshot support
+- ZFS required (`kern.features.zfs=1`) for image layering, cloning, and snapshots
 - `pf(4)` enabled for port forwarding
+- Phase 1 addresses jails on a dedicated loopback interface; virtual network
+  stacks arrive in Phase 4
+
+## 🗺️ Roadmap
+
+| Phase | Focus | Status |
+| --- | --- | --- |
+| **1 — MVP core** | `init`, base image `pull`, `run`/`ps`/`exec`/`stop`/`rm`, `images`/`rmi`, dual runtime modes, `pf` port mapping, durable state. | Planned |
+| **2 — Builds** | `Jailfile` parsing and content-addressable ZFS layer caching. | Planned |
+| **3 — Operational parity** | Remaining jail commands, logs, statistics, events, structured output, volumes, `rctl` limits, system inspection. | Planned |
+| **4 — Virtual networking** | `epair(4)`/`bridge(4)` networks and VNET jails. | Planned |
+| **5 — Distribution** | Registry pull/push, image tagging, save and load. | Planned |
+
+See [BRD.md](./BRD.md) for requirements, acceptance criteria, and the rationale
+for this order. Work is tracked in GitHub issues and the `harry-potter MVP`
+project board.
 
 ## 📦 Installation
 
 ```sh
-git clone https://codeberg.org/zatarain/harry-potter.git
+git clone https://github.com/geo-gaussian/harry-potter.git
 cd harry-potter
 make build
 make install   # installs harry-potter and creates hp, harry, potter symlinks in /usr/local/bin
 ```
+
+GitHub is the canonical repository for the MVP, and the Go module path is
+`github.com/geo-gaussian/harry-potter`. A move to Codeberg may follow after the
+MVP is implemented; the module path and import paths change with it.
 
 ### 🔗 Command aliases
 
@@ -53,6 +80,9 @@ These commands are examples of the intended workflow and do not yet manage
 jails or images.
 
 ```sh
+# Prepare the host: datasets, loopback interface, pf anchor (Phase 1)
+hp init
+
 # Pull a base image
 hp pull freebsd:14.4-RELEASE
 
@@ -65,7 +95,7 @@ hp run -d --name web01 --ip 10.0.0.10 freebsd:14.4-RELEASE /usr/local/sbin/nginx
 # List running jails
 hp ps
 
-# Tail logs from a running jail
+# Tail logs from a running jail (Phase 3)
 hp logs -f web01
 
 # Execute a command inside a running jail
@@ -75,14 +105,23 @@ hp exec web01 pkg install -y curl
 hp stop web01
 hp rm web01
 
-# Build a custom image from a Jailfile
+# Build a custom image from a Jailfile (Phase 2)
 hp build -t myapp:latest .
 
-# Show system-wide disk usage
+# Show system-wide disk usage (Phase 3)
 hp system df
 ```
 
+Phase 1 covers `init`, `pull`, `run`, `ps`, `exec`, `stop`, `rm`, `images` and
+`rmi`. The remaining commands are scheduled in later phases; see
+[BRD.md](./BRD.md).
+
 ## 🛠️ Management commands
+
+This section describes the full target interface. `hp init` prepares the host
+and must run first. Phase 1 implements `init`, `pull`, `run`, `ls`/`ps`,
+`exec`, `stop`, `rm`, `images` and `rmi`; the other commands follow in later
+phases as described in [BRD.md](./BRD.md).
 
 ### 🔒 `jail` — manage jails
 
@@ -117,6 +156,9 @@ hp jail wait      Wait for a jail to exit
 ```
 
 ### 🖼️ `image` — manage images
+
+In Phase 1, `pull` fetches official FreeBSD base archives; registry pulls
+arrive in Phase 5.
 
 ```
 hp image build         Build an image from a Jailfile
@@ -184,10 +226,14 @@ hp update      hp wait        hp build
 ## 📄 Jailfile
 
 The planned `Jailfile` would define the steps to build a jail image, analogous
-to a `Dockerfile`. Image building is not implemented:
+to a `Dockerfile`. Supported instructions are `FROM`, `RUN`, `COPY`, `ENV`,
+`EXPOSE`, `ENTRYPOINT` and `CMD`. Image building is Phase 2 and is not
+implemented:
 
 ```dockerfile
 FROM freebsd:14.4-RELEASE
+
+ENV NGINX_VERSION=1.26
 
 RUN pkg install -y nginx
 
@@ -195,14 +241,20 @@ COPY nginx.conf /usr/local/etc/nginx/nginx.conf
 
 EXPOSE 80/tcp
 
-CMD ["/usr/local/sbin/nginx", "-g", "daemon off;"]
+ENTRYPOINT ["/usr/local/sbin/nginx"]
+CMD ["-g", "daemon off;"]
 ```
+
+Containers support two runtime modes: `INIT rc`, which boots `/etc/rc` for
+full userland services, and `ENTRYPOINT` mode, which runs a single foreground
+process and stops the jail when that process exits.
 
 ## 🔧 Configuration
 
 The CLI attempts to read `~/.harry-potter/config.yaml` on startup. The
 following illustrates proposed settings; the scaffold does not yet apply them
-to jail operations:
+to jail operations. ZFS is required for the planned runtime, so `zfs.enabled`
+is not intended to be disabled:
 
 ```yaml
 data_dir: /var/db/harry-potter
@@ -227,8 +279,9 @@ Pass a custom path with the global `--config` flag.
 ## 🧑‍💻 Development
 
 See [DEVELOPMENT.md](./DEVELOPMENT.md) for setup, checks, the optional Git hook,
-and the spec-driven workflow. [ARCHITECTURE.md](./ARCHITECTURE.md) describes
-the current scaffold; [CONTRIBUTING.md](./CONTRIBUTING.md) and
+and the spec-driven workflow. [BRD.md](./BRD.md) is the phased requirements
+baseline and [ARCHITECTURE.md](./ARCHITECTURE.md) describes the current
+scaffold and planned architecture; [CONTRIBUTING.md](./CONTRIBUTING.md) and
 [AGENTS.md](./AGENTS.md) provide contributor and agent guidance.
 
 ```sh
@@ -237,7 +290,9 @@ make tidy    # go mod tidy
 make fmt     # gofmt
 make vet     # go vet
 make lint    # golangci-lint (requires golangci-lint in PATH)
-make test    # go test ./...
+make test    # race-enabled Go tests
+make coverage  # race-enabled tests with coverage.out
+make check-fmt   # verify Go formatting without modifying files
 make check-spelling  # British English spelling (requires Node.js and pnpm)
 ```
 

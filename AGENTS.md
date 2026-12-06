@@ -1,11 +1,15 @@
 # 🤖 Agent Guidance
 
 Read [CONTRIBUTING.md](./CONTRIBUTING.md), [DEVELOPMENT.md](./DEVELOPMENT.md),
-and [ARCHITECTURE.md](./ARCHITECTURE.md) before making relevant changes.
+[BRD.md](./BRD.md), and [ARCHITECTURE.md](./ARCHITECTURE.md) before making
+relevant changes.
 
 ## 🧭 Working Approach
 
 - Inspect existing code and preserve unrelated work. Keep changes focused.
+- Check the current phase in [BRD.md](./BRD.md) and implement only that phase's
+  scope. Do not pull later-phase behaviour forward without a reviewed
+  specification.
 - For substantial features, use `/speckit-specify`, review the specification,
   then use `/speckit-plan`, `/speckit-tasks`, and `/speckit-implement` as
   appropriate. Review the plan before implementing it.
@@ -20,7 +24,8 @@ and [ARCHITECTURE.md](./ARCHITECTURE.md) before making relevant changes.
 
 - Follow existing Go conventions, run `gofmt`, and use the checks in the
   development guide. Add focused tests for new or changed behaviour and
-  relevant failure cases.
+  relevant failure cases. Maintain the 100% per-package coverage gate,
+  including adapters, and refresh golden fixtures only as a reviewed change.
 - Surface errors explicitly. Validate untrusted input and pass command
   arguments separately instead of constructing shell commands.
 - FreeBSD jail, filesystem, network, and firewall operations affect the host.
@@ -32,8 +37,10 @@ and [ARCHITECTURE.md](./ARCHITECTURE.md) before making relevant changes.
 
 ## 📝 Documentation and Security
 
-- Write project-authored prose in British English, with relevant emojis in
-  Markdown headings at levels 1–3. Preserve headings and filenames required by
+- Write project-authored prose in British English, starting every Markdown
+  heading at levels 1–3 with a relevant emoji. This includes `README.md`, the
+  repository documents, specifications, GitHub issue bodies, pull request
+  descriptions and release notes. Preserve headings and filenames required by
   managed tools.
 - Update documentation when verified behaviour changes. Never claim that a
   feature or check is complete without evidence.

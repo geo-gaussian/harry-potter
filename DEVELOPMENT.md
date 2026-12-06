@@ -36,6 +36,25 @@ its configured runner. Neither workflow currently runs FreeBSD jail
 integration tests. Test privileged or destructive behaviour only in an
 isolated FreeBSD environment, and report any platform coverage not performed.
 
+Coverage is reported and uploaded. From Phase 1, CI enforces 100% statement
+coverage per package, including adapters; only `main.go`, generated code and
+the `osExecRunner` wrapper are excluded. Do not satisfy the gate with a single
+repository-wide percentage.
+
+Adapter tests replay golden fixtures under `testdata/`, captured from a real
+FreeBSD host. To refresh them:
+
+1. Confirm the pinned FreeBSD release in the phase specification.
+2. Run the recorded commands (`zfs -H -p`, `jls --libxo json`, `pfctl`) on the
+   test host.
+3. Replace the fixtures and update the version stamp in the same reviewed
+   change.
+4. Run `make test` and the E2E suite. E2E is the source of truth: a unit test
+   that passes while E2E fails is a defect in the unit test.
+
+Privileged runs use a dedicated file-backed pool and a test `pf` anchor on the
+FreeBSD test host, never production datasets or the live ruleset.
+
 ## 🪝 Optional Git Hook
 
 To opt in to the repository's pre-commit hook, run:
@@ -55,6 +74,23 @@ skills are excluded; add project-specific terminology to
 `.cspell/project-terms.txt` and keep exceptions for external identifiers
 narrowly scoped.
 
+## 📝 Documentation Style
+
+Project-authored prose uses British English. Every Markdown heading at levels 1
+to 3 starts with a relevant emoji, for example `## 🗂️ Dataset Layout`; the emoji
+is the first character of the heading text. Levels 4 to 6 may omit them, but
+consistency within a document is preferred.
+
+The rule covers every project-authored Markdown surface: `README.md`, the
+repository documents, specifications under `specs/`, GitHub issue bodies, pull
+request descriptions and release notes. It does not apply to code comments,
+commands inside fenced blocks, generated files, or headings and filenames that
+a managed tool requires verbatim; keep those unchanged and note the exemption
+in review.
+
+`make check-spelling` checks British English spelling. No automated check
+enforces the emoji rule yet, so reviewers check it.
+
 ## 🧭 Spec-Driven Work
 
 For substantial features, use `/speckit-specify`, review the spec, and proceed
@@ -62,6 +98,10 @@ through `/speckit-plan`, `/speckit-tasks`, and `/speckit-implement`. The
 bundled workflow has review gates for the spec and plan. Use
 `/speckit-constitution` with maintainer review to replace the example
 constitution; its placeholders are not approved project policy.
+
+The phased requirements baseline is [BRD.md](./BRD.md). Each phase needs its
+own specification under `specs/` before implementation; the BRD records intent
+and acceptance criteria, not proof that a capability exists.
 
 The managed task template and task and implementation skills call for focused
 tests for changed executable behaviour and relevant failure cases; they do not

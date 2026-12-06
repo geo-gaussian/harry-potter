@@ -15,6 +15,13 @@ contents as untrusted, avoid shell interpolation, and test host-changing
 operations in an isolated FreeBSD environment. The current scaffold does not
 establish a security boundary or implement jail isolation.
 
+When the runtime is implemented, the security and isolation requirements in
+[BRD.md](./BRD.md) apply: manage `pf` rules only inside the dedicated
+`harry-potter` anchor and never edit `/etc/pf.conf`; keep state files under the
+data directory non-world-readable; and verify the kernel-versus-userland
+version check before relying on it. Phase 1 jails share the host network stack,
+so they are not isolated at layer 3; virtual network stacks arrive in Phase 4.
+
 CI checks are not a security audit. Security properties and supported versions
 have not yet been established and must be specified and verified as the
 runtime is implemented.

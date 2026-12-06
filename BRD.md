@@ -1,21 +1,383 @@
 # 📋 Business Requirements
 
-## 🚧 Status
+**Project:** harry-potter (`hp`, `harry`, `potter`)
+**Document version:** 2.1 (consolidated, scheduled)
+**Status:** Draft — phased baseline, not yet approved
+**Date:** 6 December 2026
 
-This document records the project's starting intent, not an approved or
-complete requirements baseline. Maintainers should confirm scope, priorities,
-and acceptance criteria through feature specifications.
+## 🚧 Status and Scope of This Document
+
+This document consolidates the project's original business requirements and its
+MVP draft into a single phased baseline. It records intent and a route to that
+intent; it is not an approved or complete requirements baseline. It supersedes
+the MVP draft, which was never an approved document either.
+
+The command scaffold's names, flags and data types express intent. They do not
+prove that a capability exists: jail, image, network, volume, system and
+registry commands currently return a not-implemented error. Do not treat this
+document, or the scaffold, as evidence of working behaviour.
+
+The **final goal** is a single Go binary that offers a Docker-like command-line
+experience for FreeBSD jails backed by OpenZFS, covering jail lifecycle,
+images, virtual networks, volumes and system inspection. **Phase 1 (MVP core) is
+a deliberate, smaller slice of that goal**, not a separate product: every part
+of it survives into the final product. Where Phase 1 simplifies a long-term
+design decision, this document records both the simplification and the
+migration path, so that the simplification is reversible rather than silent.
+
+**Naming:** the project is `harry-potter`, installed with the `hp`, `harry` and
+`potter` aliases. The earlier working title `jailctl` is dropped. Identifiers
+use the project name or the configured paths: `/var/db/harry-potter` for state,
+`harry-potter/*` for the `pf` anchor, and the configured dataset root
+(`zroot/jails` by default) for storage.
 
 ## 🎯 Intended Outcome
 
 Help FreeBSD operators manage jails through a familiar command-line interface.
-The existing command scaffold suggests jail lifecycle, images, networks,
-volumes, and system inspection as potential areas of work. These capabilities
-are not yet implemented.
+The end state provides:
 
-## 🧭 Requirements Process
+- jail lifecycle management, from creation to removal, including inspection,
+  logs, statistics and process control;
+- declarative, reproducible image builds from a `Jailfile`, with cached layers;
+- virtual networking backed by `epair(4)` and `bridge(4)`, with port forwarding
+  through `pf(4)`;
+- persistent volumes through `nullfs` mounts or ZFS datasets;
+- resource limits through `rctl(8)`;
+- structured output (table, JSON, Go template) and system-wide inspection,
+  events and pruning.
+
+Phase 1 delivers only the subset needed to prove the concept end to end:
+host initialisation, base image acquisition, container lifecycle, `pf` port
+mapping and durable state.
+
+## 🧭 Business Objectives
+
+| ID | Objective | Measure of success |
+| :--- | :--- | :--- |
+| **BO-1** | **Developer ergonomics.** Provide an intuitive CLI (`pull`, `build`, `run`, `ps`, `exec`, `stop`, `rm`) for operators accustomed to Docker. | An operator who knows Docker can complete the quickstart without reading internals. |
+| **BO-2** | **Immutable, cached builds.** Use ZFS snapshots as content-addressable layers so that repeated builds reuse work and produce identical results. | An unchanged `Jailfile` rebuild completes without repeating any step. |
+| **BO-3** | **Dual execution model.** Support both full FreeBSD userland service startup (`/etc/rc`) and single-process foreground applications (`ENTRYPOINT`/`CMD`). | Both modes pass E2E acceptance tests. |
+| **BO-4** | **Lifecycle parity.** Reach the full jail command surface described in the README, not a partial subset. | Every documented command either works or is explicitly marked deferred. |
+| **BO-5** | **Engineering excellence.** Achieve high, enforced test coverage, automated E2E acceptance tests on isolated ZFS pools, and version-controlled documentation. | CI enforces coverage and E2E; documentation is generated or validated. |
+| **BO-6** | **Host safety.** Never leave the host in a broken state: no firewall lockout, no orphaned datasets, no leaked IP allocations. | E2E runs in ephemeral environments; teardown is verified after failure injection. |
+
+## 👥 Target Audience
+
+- **Primary users:** FreeBSD system administrators, DevOps engineers and
+  backend developers seeking reproducible application deployment without Linux
+  virtual-machine overhead.
+- **Secondary users:** infrastructure engineers building internal platforms or
+  CI/CD runners on FreeBSD hosts.
+
+## 🗺️ Phased Delivery
+
+Phases are cumulative. Phase 1 and Phase 2 together constitute the MVP release;
+later phases are indicative and each requires its own reviewed specification.
+
+| Phase | Outcome | Exit criteria |
+| :--- | :--- | :--- |
+| **Phase 1 — MVP core** | `init`, base image `pull`, `run`/`ps`/`exec`/`stop`/`rm`, `images`/`rmi`, dual runtime modes, `pf` port mapping, durable state. | A jail can be pulled, run, inspected, executed into and removed on a clean FreeBSD host; state survives restart. |
+| **Phase 2 — Builds** | `Jailfile` parsing and content-addressable ZFS layer caching. | An unchanged `Jailfile` rebuild reuses every layer; a changed `COPY` invalidates only the affected layers. |
+| **Phase 3 — Operational parity** | Remaining jail lifecycle commands, logs, statistics, events, structured output, volumes, `rctl` limits, system inspection and pruning. | The README command surface is implemented or explicitly deferred. |
+| **Phase 4 — Virtual networking** | `epair(4)`/`bridge(4)` virtual networks and VNET jails, replacing Phase 1 address aliasing. | Jails have their own network stack; `pf` mapping still works. |
+| **Phase 5 — Distribution** | Registry `pull`/`push`/`login`, image `tag`/`save`/`load`/`history`. | Images can be moved between hosts through a registry. |
+
+## 📋 Functional Requirements
+
+### 🧱 Phase 1 — Host Setup, Base Images and Container Lifecycle
+
+| ID | Requirement | Description |
+| :--- | :--- | :--- |
+| **FR-01** | **Host initialisation** | `init` must create the dataset hierarchy beneath the configured dataset root, create and verify the loopback interface used for jail addressing, and verify that the `harry-potter` `pf` anchor is included in the active ruleset. It must be idempotent, must not edit `/etc/pf.conf` directly, and must report what it would change before changing it. |
+| **FR-02** | **Base image acquisition** | `pull` must download an official FreeBSD release archive (`base.txz`), verify its SHA256 checksum, extract it into a dataset, and create a read-only `@base` snapshot. Images must be registered with a `repository:tag` identity, a digest and a source, not only a dataset name. |
+| **FR-03** | **Container lifecycle** | `run` must create a writable ZFS clone of the image snapshot, start the jail, and support detached (`-d`) and interactive (`-it`) execution. `ps` must list containers, `exec` must run commands inside a running jail through `jexec(8)`, `stop` must halt a jail cleanly, and `rm` must remove it. |
+| **FR-04** | **Dual runtime modes** | Containers must support `INIT rc` mode (booting `/etc/rc`) and `ENTRYPOINT` mode (executing a single foreground process and stopping the jail when it exits). The selected mode must be recorded in container state. |
+| **FR-05** | **Port mapping** | `-p <host_port>:<container_port>` must inject a `rdr` rule into the `harry-potter` `pf` anchor and remove it automatically on `stop` or `rm`. Rules must never be written outside the anchor. |
+| **FR-06** | **State inspection** | `ps` must display container ID, name, image, IP address, mapped ports and status, and `-a` must include stopped containers. Output must be derived from persisted state reconciled against the host, not from persisted state alone. |
+| **FR-07** | **Clean teardown** | `rm` must destroy the cloned dataset, release the allocated address, purge associated metadata and remove the container's `pf` rules. Teardown must tolerate partially created containers and busy datasets through bounded retries. |
+| **FR-08** | **Image listing and removal** | `images` must list locally available images with identity, size and age, and `rmi` must remove an image and its snapshots when no container references it. |
+| **FR-09** | **State persistence and reconciliation** | Container metadata, port allocations and image identities must be persisted durably under the configured data directory. On startup, the store must reconcile with actual jail and dataset state, marking containers that no longer exist as stopped or error rather than reporting them as running. |
+| **FR-10** | **Image identity model** | Images must be identified by `repository:tag`, digest and source in state. Dataset names must encode that identity through a documented, reversible escaping scheme; the dataset name must not be the primary key. |
+
+### 🏗️ Phase 2 — Declarative Builds and Layer Caching
+
+| ID | Requirement | Description |
+| :--- | :--- | :--- |
+| **FR-11** | **Jailfile parser** | The system must parse a `Jailfile` supporting `FROM`, `RUN`, `COPY`, `ENV`, `EXPOSE`, `ENTRYPOINT` and `CMD`, validating syntax before any execution begins. Parse errors must identify the line and the reason. |
+| **FR-12** | **Layer caching** | During `build`, the engine must compute a SHA256 hash of the parent layer identity, the instruction and the contents of copied files. If a matching cached layer exists, the step must be skipped and reused; otherwise a working clone must be created, the step applied, a layer snapshot taken and the working clone destroyed. Failed steps must not leave orphaned clones or snapshots. |
+| **FR-13** | **Image tagging and history** | `build -t`, `tag` and `history` must record and display the layer chain, so that an image's provenance and cache reuse are inspectable. |
+
+### ⚙️ Phase 3 — Operational Parity
+
+| ID | Requirement | Description |
+| :--- | :--- | :--- |
+| **FR-14** | **Full jail lifecycle** | `create`, `start`, `restart`, `rename`, `pause`, `unpause`, `kill`, `cp`, `wait`, `attach`, `top` and `prune` must behave as documented in the README. |
+| **FR-15** | **Observability** | `logs`, `stats`, `system events`, `system df` and `system info` must report container and host behaviour without a background daemon, using an append-only event log and host queries. |
+| **FR-16** | **Structured output** | Every listing must support table, JSON and Go template output through a shared formatting layer, so that machine-readable output is consistent across commands. |
+| **FR-17** | **Volumes** | `volume create`, `inspect`, `ls`, `rm` and `prune` must manage named storage through `nullfs` mounts or ZFS datasets and mount it into containers. `run` must accept volume mounts. |
+| **FR-18** | **Resource limits** | CPU and memory limits must be applied through `rctl(8)` or jail parameters, and `update` must change limits on a running jail. |
+| **FR-19** | **Container-to-image operations** | `commit`, `diff`, `export` and `import` must create or transfer images from container state, using the same layer and identity model as builds. |
+
+### 🌐 Phase 4 — Virtual Networking
+
+| ID | Requirement | Description |
+| :--- | :--- | :--- |
+| **FR-20** | **Virtual networks** | `network create`, `connect`, `disconnect`, `inspect`, `ls`, `rm` and `prune` must manage `epair(4)`/`bridge(4)` networks and VNET jails with their own network stack, replacing Phase 1 address aliasing without changing the `pf` port-mapping behaviour. |
+
+### 📦 Phase 5 — Image Distribution
+
+| ID | Requirement | Description |
+| :--- | :--- | :--- |
+| **FR-21** | **Registry distribution** | `pull` (extended from Phase 1 base images), `push`, `login`, `logout`, `search`, `save` and `load` must move images between hosts through a registry, using the digest-based identity established in Phase 1. |
+
+### 🚫 Out of Scope
+
+The following are not planned unless a later revision of this document adopts
+them explicitly:
+
+- OCI/Docker Hub image compatibility and Linuxulator integration;
+- multi-container orchestration through a compose-like YAML file;
+- a background daemon with a REST or gRPC API (the CLI runs directly with
+  privilege);
+- a graphical interface.
+
+### ⚠️ Known Phase 1 Limitations
+
+These are recorded so that they are not mistaken for defects or final design:
+
+- jails share the host network stack; they are **not** isolated at layer 3
+  until Phase 4;
+- ZFS is required, not recommended, because layering depends on snapshots and
+  clones;
+- resource limits and volumes are unavailable until Phase 3;
+- base images come only from official FreeBSD mirrors until Phase 5;
+- one host only; no clustering or scheduling.
+
+## 🧪 Non-Functional Requirements
+
+### ✅ Testing and Code Quality
+
+- All OS-level interactions (`zfs`, `jail`, `jexec`, `jls`, `pfctl`) must sit
+  behind interfaces, with a `CommandRunner` seam beneath the adapters, so that
+  every adapter is testable without executing a host command.
+- **100% statement coverage per package, including adapters.** Only `main.go`,
+  generated code and the thin `osExecRunner` wrapper are excluded; the wrapper
+  is exercised with real harmless commands rather than mocks.
+- Go reports statement coverage only, so "branch coverage" is enforced through
+  review and explicit failure-case tests rather than a tool flag. CI must
+  enforce the per-package threshold, not a single repository-wide percentage.
+- Adapter tests replay golden fixtures recorded from a real FreeBSD host and
+  stored under `testdata/`. Each fixture set records the FreeBSD version and
+  the command that produced it, and fixtures are refreshed only as a reviewed
+  change after a version change.
+- Prefer machine-readable output (`zfs -H -p`, `jls --libxo json`) to reduce
+  fixture fragility; `pfctl` text output is the exception and needs the most
+  care.
+- An automated E2E suite must run on a real FreeBSD host or virtual machine
+  using memory-backed or file-backed pools (`mdconfig` plus `zpool create`),
+  exercising real dataset cloning, jail isolation and `pf` routing without
+  risking the host.
+- E2E must include teardown verification and at least one failure-injection
+  case, so that partial failure does not leave orphaned state. A unit test that
+  passes while E2E fails is treated as a defect in the unit test.
+- CI must run a FreeBSD job from Phase 1. Development on non-FreeBSD hosts uses
+  mocks and cross-compilation, and any behaviour not verified there must be
+  reported as such.
+- Privileged or destructive tests must never run on a developer's host or
+  against a production pool. Test datasets live under a dedicated pool and
+  dataset root.
+- Builds must be deterministic: identical inputs must produce identical layer
+  hashes.
+
+### 📚 Documentation
+
+- CLI reference and `man` pages generated from the command definitions.
+- A `Jailfile` syntax reference and an architecture overview covering the
+  dataset layout, `pf` anchor and state store.
+- Quickstart and example commands validated in the acceptance pipeline, so
+  that documentation cannot drift from behaviour.
+- Documentation updated when verified behaviour changes; no capability claimed
+  without evidence.
+- Project prose in British English, checked by the existing spelling gate.
+- Every project-authored Markdown heading at levels 1 to 3 starts with a
+  relevant emoji, including issue bodies and pull request descriptions.
+
+### 🔐 Security and Isolation
+
+- Prevent launching a jail whose FreeBSD userland version exceeds the host
+  kernel version. The comparison mechanism must be verified against the target
+  release before it is specified; do not assume a particular `uname` flag
+  provides a comparable value.
+- Never modify `/etc/pf.conf`. Manage rules only inside the dedicated
+  `harry-potter` anchor, and fail clearly when the anchor is not included.
+- Treat image content, `Jailfile` content and user arguments as untrusted: pass
+  command arguments separately, never interpolate into a shell, and verify
+  downloaded archives against recorded checksums.
+- Document the privilege model: the CLI is run as root and does not drop
+  privileges; it must not be installed setuid or setgid. State files must not be
+  world-readable.
+- Keep secrets and host-specific data out of source, logs, examples, fixtures
+  and state.
+
+### 🧱 Dependencies and Portability
+
+- A single compiled binary must run on a base FreeBSD installation without
+  Python, Perl or third-party packages.
+- CI must cross-compile for FreeBSD on `amd64` and `arm64`.
+- State must be stored as JSON files rather than in an embedded database, to
+  avoid a runtime or cgo dependency. This decision may be revisited only with
+  evidence that JSON is insufficient.
+
+## 🏗️ Technical Architecture Overview
+
+### 🗂️ ZFS Dataset Layout
+
+The dataset root comes from configuration (`zfs.dataset`, default
+`zroot/jails`):
+
+```text
+<dataset>/
+├── images/
+│   ├── freebsd-14.4-release@base      # Base OS snapshot
+│   └── <encoded-image>@layer-<hash>   # Cached build layers
+└── containers/
+    └── <container_id>/                # Writable clone of an image layer
+```
+
+Image identity is canonical in the state store; the dataset path is a derived,
+escaped representation of it. Containers are writable clones of the layer
+snapshot they were created from.
+
+### 🔁 Layer Lifecycle
+
+A build step takes the parent layer snapshot, clones it to a working dataset,
+applies the instruction inside a jail, snapshots the result as the new layer and
+destroys the working clone. A failed step destroys the working clone before
+returning. Cache lookup is by hash of parent identity, instruction and copied
+file contents, so a matching layer is reused without executing the step.
+
+### 🌐 Network Model and Migration Path
+
+Phase 1 assigns each container an address on a dedicated loopback interface and
+configures the jail to use it. Jails share the host network stack. Phase 4
+replaces this with `epair(4)`/`bridge(4)` and VNET jails.
+
+To keep that migration contained:
+
+- container state records a `network_mode` field from Phase 1;
+- address allocation, attachment and detachment sit behind `NetworkManager`;
+- `pf` mapping logic is independent of the addressing mode.
+
+### 🧩 System Abstraction Interfaces
+
+Core logic must not call host tools directly. The following boundaries are
+required:
+
+- `ZFSManager`: dataset creation, cloning, snapshot management and destruction;
+- `JailManager`: jail creation, execution, status polling and teardown;
+- `NetworkManager`: address allocation, interface attachment and `pf` anchor
+  updates;
+- `StateStore`: container, image and port-allocation metadata plus an
+  append-only event log;
+- `CommandRunner`: executes a host command with separate arguments and returns
+  stdout, stderr and an exit code, so that adapters never call `os/exec`
+  directly and can be tested against a fake runner.
+
+The existing `internal/jail` types already model mounts, resources, network
+endpoints and repository/tag/digest image identity. Phase 1 must populate these
+fields rather than bypass them, so that later phases extend the model instead
+of replacing it.
+
+### 🧠 State and Recovery
+
+State lives under the configured data directory. On startup the store reconciles
+with `jls` and `zfs list`, correcting containers that were stopped, removed or
+partially created while the CLI was not running. Dataset destruction uses a
+bounded retry loop with backoff to tolerate `dataset is busy`, and teardown
+removes `devfs` and `nullfs` mounts first.
+
+### 🖥️ Execution Model
+
+The MVP is a direct, root-privileged CLI with no daemon. Commands query the host
+for live state, write durable state through `StateStore`, and invoke host tools
+with separate arguments. A daemon may be considered only if observability or
+concurrency requirements later demand it.
+
+## 🗓️ Milestones
+
+Effort assumes one engineer working 40 hours a week with agentic coding
+assistance, basic-to-medium FreeBSD experience, and a home FreeBSD server used
+as the test host. The estimate is roughly 55 attended engineer-days, scheduled
+over 14 weeks with a final buffer week.
+
+| Week | Dates | Scope |
+| :--- | :--- | :--- |
+| 1 | 7–13 Dec 2026 | Safety setup, `CommandRunner`, interfaces, CI coverage gate, state skeleton, Phase 1 spec |
+| 2 | 14–20 Dec | `init` and the ZFS adapter |
+| 3 | 21–27 Dec | `pull`: download, checksum, extraction |
+| 4 | 28 Dec–3 Jan | Image identity, escaping, state store, reconciliation |
+| 5 | 4–10 Jan 2027 | Jail adapter, `run`, `ps` |
+| 6 | 11–17 Jan | `exec`, `stop`, `rm`, teardown, crash recovery |
+| 7 | 18–24 Jan | Dual runtime modes and interactive `-it` |
+| 8 | 25–31 Jan | `pfctl` adapter and port mapping |
+| 9 | 1–7 Feb | E2E harness, fixtures, failure injection |
+| 10 | 8–14 Feb | Phase 1 hardening and coverage audit; Phase 1 complete |
+| 11 | 15–21 Feb | `Jailfile` parser |
+| 12 | 22–28 Feb | Build engine and layer caching |
+| 13 | 1–7 Mar | Cache invalidation, `tag`, `history`; Phase 2 complete |
+| 14 | 8–14 Mar | Documentation, CLI reference, example validation, audit |
+| 15 | 15–21 Mar | Buffer and MVP release |
+
+Issue tracking groups these weeks into three milestones: Phase 1 (weeks 1–10),
+Phase 2 (weeks 11–13) and MVP release (weeks 14–15). Work is tracked in GitHub
+issues and the `harry-potter MVP` project board.
+
+## ⚠️ Risks and Mitigations
+
+| Risk | Mitigation |
+| :--- | :--- |
+| `pf` rule errors lock out host SSH access. | Isolate all rules in the `harry-potter` anchor, test against a dedicated pool and anchor, and keep console access before any privileged run. |
+| `dataset is busy` when destroying recently stopped jails. | Unmount `devfs` and `nullfs` deterministically, then retry with bounded backoff. |
+| The 100% coverage ambition slows iteration or distorts design towards over-mocking. | Enforce the gate per package from day 1, keep adapters thin, replay golden fixtures captured from a real host, and treat E2E as the source of truth. |
+| Adapter fixtures drift from real FreeBSD output after an upgrade. | Stamp each fixture set with the FreeBSD version and command, pin the supported release, and refresh fixtures only as a reviewed change. |
+| Characterisation tests assert what the code does rather than what it should do. | Pair every adapter test with E2E coverage of the same behaviour and review error-classification tables by hand. |
+| Phase 1 address aliasing becomes permanent because the migration path is ignored. | Record `network_mode`, keep `NetworkManager` abstract and schedule Phase 4 explicitly. |
+| State drifts from reality after crashes or manual changes. | Reconcile against `jls` and `zfs list` on startup; verify teardown after failure injection. |
+| Base image archives are corrupted or tampered with. | Verify SHA256 against published checksums, pin mirrors and fail closed. |
+| Development happens on macOS while all behaviour is FreeBSD-only. | Mock OS boundaries locally, cross-compile in CI and verify real behaviour only in a FreeBSD environment; report unverified areas. |
+| Documentation promises commands that do not work. | Mark deferred capabilities explicitly in the README and validate documented examples in acceptance tests. |
+
+## 🤝 Requirements Process
 
 Describe the users, host and privilege assumptions, expected behaviour, failure
-handling, and verifiable acceptance criteria for each substantial feature
-before implementation. Review the resulting specification and plan, including
-security and operational risks, before creating implementation tasks.
+handling and verifiable acceptance criteria for each substantial feature before
+implementation. Review the resulting specification and plan, including security
+and operational risks, before creating implementation tasks.
+
+Each phase above requires its own specification under `specs/`, using
+`/speckit-specify`, `/speckit-plan`, `/speckit-tasks` and
+`/speckit-implement` as appropriate. This document expresses intent; the
+specifications and their reviewed plans are the authority for behaviour. The
+bundled constitution is still an unapproved template and must not be treated as
+binding.
+
+## ❓ Assumptions and Open Decisions
+
+- **Host baseline:** FreeBSD 13.0 or later, ZFS required and `pf` enabled. The
+  minimum supported release must be pinned before fixtures are captured, and
+  confirmed against the kernel-version check, before it is stated as a support
+  policy.
+- **Test host:** a home FreeBSD server with a boot environment, a dedicated
+  file-backed test pool and console access. Production datasets and the live
+  `pf` ruleset are never used for testing.
+- **Kernel-version check:** the comparison mechanism is not yet chosen; it must
+  be verified on the target release rather than assumed.
+- **FreeBSD CI:** the runner or provider for the E2E job is not yet chosen.
+- **Phase 3 to 5 contents:** indicative only; each needs its own specification
+  and may be re-sequenced.
+- **Dataset name encoding:** the reversible escaping scheme for `repository:tag`
+  identities is to be defined in the Phase 1 specification.
+- **Canonical repository:** GitHub `geo-gaussian/harry-potter` for the MVP, and
+  the Go module path matches it. A move to Codeberg may follow after the MVP is
+  implemented; the module path and import paths change in the same change if
+  that move happens.
