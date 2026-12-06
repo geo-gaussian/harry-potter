@@ -4,7 +4,8 @@
 
 ## 🧪 Testing
 
-<!-- List exact commands and results, including any platform or test omissions. -->
+<!-- List each check as its own checklist item, giving the exact command and
+result, and note any platform or test omissions. -->
 
 - [ ] Relevant tests added or updated, or not needed (explain above)
 

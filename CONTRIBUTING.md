@@ -21,6 +21,10 @@ design. Coding agents should also follow [AGENTS.md](./AGENTS.md).
   omissions.
 - Preserve the managed Spec Kit integration unless the change or its update
   requires it. Do not submit secrets or sensitive host details.
+- Use the templates in `.github/`: `pull_request_template.md` for pull
+  requests and the matching file under `ISSUE_TEMPLATE/` for issues. Keep
+  their sections and checklist items instead of replacing them with a
+  free-form body.
 
 ## 📝 Style and Review
 
