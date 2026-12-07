@@ -45,12 +45,12 @@ listed under **❓ Decisions** rather than assumed.
 ### 📖 Terminology
 
 - **Jail** — the canonical noun for the runtime object created from an image
-  and the FreeBSD isolation mechanism itself.
+  and the FreeBSD isolation mechanism itself. It is also the domain package
+  name, `internal/jail`.
 - **Pot** — an informal synonym for a jail; the CLI exposes it as the `pot`
   and `p` aliases.
 - **Container** — the Docker-compatible synonym for a jail. It stays in CLI
-  aliases (`container`, `c`), Docker-parity statements and established package
-  names such as `internal/jail`.
+  aliases (`container`, `c`) and Docker-parity statements.
 
 The specification uses *jail* as the default noun and *container* only where
 the Docker comparison is the point. Dataset and state field names are settled
