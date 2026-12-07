@@ -18,7 +18,7 @@ the identity, state and adapter model that every later phase extends.
 This specification defines required behaviour and acceptance criteria. Interface
 signatures, the state schema and the dataset-name escaping scheme are settled in
 the plan that follows this review. Decisions that are not yet safe to fix are
-listed under **❓ Open Decisions** rather than assumed.
+listed under **❓ Decisions** rather than assumed.
 
 ### 📐 Scope Boundary
 
@@ -347,8 +347,8 @@ running.
   idempotent. A different digest for an existing tag MUST be rejected while any
   container references that image.
 - **FR-018**: `run` MUST refuse an image whose userland major version exceeds
-  the host kernel major version, using a comparison mechanism verified on the
-  pinned release.
+  the host kernel major version, using a comparison mechanism verified on
+  14.5-RELEASE.
 
 #### 📦 Container Lifecycle
 
@@ -513,7 +513,7 @@ running.
   equivalents where the command tree already defines them. `init` is a new
   root command.
 - **Runtime mode flag** — `--runtime entrypoint|rc` is proposed; the final flag
-  name is recorded in **❓ Open Decisions**.
+  name is recorded in **❓ Decisions**.
 - **Phase 1 limitation** — stopped containers cannot be restarted until `start`
   arrives in Phase 3; `run` is the only way to start one.
 
@@ -563,8 +563,13 @@ running.
 
 ## 📌 Assumptions
 
-- The host is a supported FreeBSD release with ZFS and `pf` enabled; the exact
-  pinned release is an open decision.
+- **Pinned baseline:** the supported and tested host release is FreeBSD
+  14.5-RELEASE on `amd64` and `arm64`, with ZFS and `pf` enabled. Older
+  releases, including 14.4-RELEASE, are unsupported for the MVP.
+- Golden fixtures and E2E runs are captured on 14.5-RELEASE only; no 14.4
+  fixture set is committed.
+- Images with older userland may run under a 14.5 kernel; the verified
+  combination is 14.5 userland on 14.5.
 - The operator runs the CLI as root and does not install it setuid or setgid.
 - The operator has included `anchor "harry-potter/*"` in the active `pf`
   configuration once; harry-potter never edits it.
@@ -580,20 +585,23 @@ running.
 - Volumes, resource limits and structured output are unavailable until later
   phases.
 
-## ❓ Open Decisions
+## ❓ Decisions
 
-| ID | Decision | Proposed default | Why it matters |
-| :--- | :--- | :--- | :--- |
-| **OD-1** | Pinned FreeBSD release and supported range | `14.4-RELEASE` until verified | Fixtures, version checks and the support statement depend on it. |
-| **OD-2** | Kernel-versus-userland comparison mechanism | Verify `freebsd-version` and `uname` behaviour on the pinned release | BRD requires the check but forbids assuming a flag. |
-| **OD-3** | Reversible dataset-name escaping scheme | Define in the plan with round-trip tests | Determines dataset names and collision safety. |
-| **OD-4** | FreeBSD CI runner or provider for E2E | Self-hosted runner on the test host, or `vmactions` | Required by the BRD from Phase 1. |
-| **OD-5** | Loopback interface and subnet defaults | `lo1` with `10.0.0.0/24`, replacing `network.default_interface: em0` | The current sample configuration conflicts with the design and the LAN may already use the block. |
-| **OD-6** | Runtime-mode flag name | `--runtime entrypoint|rc` | Avoids colliding with Docker's `--init` meaning. |
-| **OD-7** | Container identifier format | 12 lowercase hexadecimal characters | Affects URLs, dataset names and output stability. |
-| **OD-8** | Port-redirect interface and reachability scope | Redirect on the configured external interface, reachable from host and LAN | Determines the `pf` rules and the E2E assertion. |
-| **OD-9** | `rm` behaviour for a running container | Refuse and require `stop` | Phase 1 has no `kill` or `-f` surface. |
-| **OD-10** | State schema version and file split | Version 1, one file per entity kind plus event log | Sets the migration contract for later phases. |
+The open rows must be settled in the plan or before the affected issue starts.
+OD-1 is resolved for the MVP.
+
+| ID | Decision | Status | Value or proposal | Why it matters |
+| :--- | :--- | :--- | :--- | :--- |
+| **OD-1** | Pinned FreeBSD release and supported range | **Resolved** | `14.5-RELEASE` only, on `amd64` and `arm64` | Fixtures, version checks and the support statement depend on it. |
+| **OD-2** | Kernel-versus-userland comparison mechanism | Open | Verify `freebsd-version` and `uname` behaviour on 14.5-RELEASE | BRD requires the check but forbids assuming a flag. |
+| **OD-3** | Reversible dataset-name escaping scheme | Open | Define in the plan with round-trip tests | Determines dataset names and collision safety. |
+| **OD-4** | FreeBSD CI runner or provider for E2E | Open | Self-hosted runner on the test host, or `vmactions` | Required by the BRD from Phase 1. |
+| **OD-5** | Loopback interface and subnet defaults | Open | `lo1` with `10.0.0.0/24`, replacing `network.default_interface: em0` | The current sample configuration conflicts with the design and the LAN may already use the block. |
+| **OD-6** | Runtime-mode flag name | Open | `--runtime entrypoint|rc` | Avoids colliding with Docker's `--init` meaning. |
+| **OD-7** | Container identifier format | Open | 12 lowercase hexadecimal characters | Affects URLs, dataset names and output stability. |
+| **OD-8** | Port-redirect interface and reachability scope | Open | Redirect on the configured external interface, reachable from host and LAN | Determines the `pf` rules and the E2E assertion. |
+| **OD-9** | `rm` behaviour for a running container | Open | Refuse and require `stop` | Phase 1 has no `kill` or `-f` surface. |
+| **OD-10** | State schema version and file split | Open | Version 1, one file per entity kind plus event log | Sets the migration contract for later phases. |
 
 ## 🔗 Traceability
 

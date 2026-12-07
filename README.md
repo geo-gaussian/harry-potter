@@ -30,7 +30,8 @@ Phases refer to the delivery plan in [BRD.md](./BRD.md).
 These are target requirements for the planned runtime, not a verified support
 policy for the current scaffold.
 
-- FreeBSD 13.0 or later (minimum release still to be confirmed)
+- FreeBSD 14.5-RELEASE on `amd64` or `arm64`; older releases are unsupported for
+  the MVP
 - Root or appropriate `jail(8)` privileges
 - ZFS required (`kern.features.zfs=1`) for image layering, cloning, and snapshots
 - `pf(4)` enabled for port forwarding
@@ -84,13 +85,13 @@ jails or images.
 hp init
 
 # Pull a base image
-hp pull freebsd:14.4-RELEASE
+hp pull freebsd:14.5-RELEASE
 
 # Run a jail interactively, remove it on exit
-hp run --rm -it freebsd:14.4-RELEASE /bin/sh
+hp run --rm -it freebsd:14.5-RELEASE /bin/sh
 
 # Run a jail in the background with a name
-hp run -d --name web01 --ip 10.0.0.10 freebsd:14.4-RELEASE /usr/local/sbin/nginx
+hp run -d --name web01 --ip 10.0.0.10 freebsd:14.5-RELEASE /usr/local/sbin/nginx
 
 # List running jails
 hp ps
@@ -231,7 +232,7 @@ to a `Dockerfile`. Supported instructions are `FROM`, `RUN`, `COPY`, `ENV`,
 implemented:
 
 ```dockerfile
-FROM freebsd:14.4-RELEASE
+FROM freebsd:14.5-RELEASE
 
 ENV NGINX_VERSION=1.26
 

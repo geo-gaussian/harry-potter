@@ -238,7 +238,7 @@ The dataset root comes from configuration (`zfs.dataset`, default
 ```text
 <dataset>/
 ├── images/
-│   ├── freebsd-14.4-release@base      # Base OS snapshot
+│   ├── freebsd-14.5-release@base      # Base OS snapshot
 │   └── <encoded-image>@layer-<hash>   # Cached build layers
 └── containers/
     └── <container_id>/                # Writable clone of an image layer
@@ -363,10 +363,9 @@ binding.
 
 ## ❓ Assumptions and Open Decisions
 
-- **Host baseline:** FreeBSD 13.0 or later, ZFS required and `pf` enabled. The
-  minimum supported release must be pinned before fixtures are captured, and
-  confirmed against the kernel-version check, before it is stated as a support
-  policy.
+- **Host baseline:** FreeBSD 14.5-RELEASE on `amd64` or `arm64`, with ZFS
+  required and `pf` enabled. Older releases, including 14.4-RELEASE, are
+  unsupported for the MVP and are not tested.
 - **Test host:** a home FreeBSD server with a boot environment, a dedicated
   file-backed test pool and console access. Production datasets and the live
   `pf` ruleset are never used for testing.

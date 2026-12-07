@@ -68,7 +68,7 @@ The dataset root comes from configuration (`zfs.dataset`, default
 ```text
 <dataset>/
 ├── images/
-│   ├── freebsd-14.4-release@base      # Base OS snapshot
+│   ├── freebsd-14.5-release@base      # Base OS snapshot
 │   └── <encoded-image>@layer-<hash>   # Cached build layers
 └── containers/
     └── <container_id>/                # Writable clone of an image layer
@@ -137,13 +137,13 @@ the pinned FreeBSD release changes.
 
 ## 🔭 Open Decisions
 
-These are recorded in [BRD.md](./BRD.md) and must be settled in phase
+The supported host baseline is pinned to FreeBSD 14.5-RELEASE in
+[BRD.md](./BRD.md). These decisions remain and must be settled in phase
 specifications rather than assumed:
 
 - the kernel-versus-userland version check mechanism;
 - the FreeBSD CI runner or provider for E2E tests;
-- the escaping scheme for `repository:tag` image identities in dataset names;
-- the minimum supported FreeBSD release.
+- the escaping scheme for `repository:tag` image identities in dataset names.
 
 ## 📚 Further Reading
 
