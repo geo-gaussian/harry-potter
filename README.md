@@ -6,7 +6,7 @@
 > system, and registry operations are not implemented yet and currently return a
 > not-implemented error. The examples below describe the intended interface, not
 > working operations. [BRD.md](./BRD.md) records the phased plan; Phase 1 (MVP
-> core) covers `init`, `pull`, `run`, `ps`, `exec`, `stop`, `rm`, `images` and
+> core) covers `setup`, `pull`, `run`, `ps`, `exec`, `stop`, `rm`, `images` and
 > `rmi`.
 
 ## ✨ Intended Features
@@ -42,8 +42,8 @@ policy for the current scaffold.
 
 | Phase | Focus | Status |
 | --- | --- | --- |
-| **1 — MVP core** | `init`, base image `pull`, `run`/`ps`/`exec`/`stop`/`rm`, `images`/`rmi`, dual runtime modes, `pf` port mapping, durable state. | Planned |
-| **2 — Builds** | `Jailfile` parsing and content-addressable ZFS layer caching. | Planned |
+| **1 — MVP core** | `setup`, base image `pull`, `run`/`ps`/`exec`/`stop`/`rm`, `images`/`rmi`, dual runtime modes, `pf` port mapping, durable state. | Planned |
+| **2 — Builds** | `init` Jailfile scaffolding, `Jailfile` parsing and content-addressable ZFS layer caching. | Planned |
 | **3 — Operational parity** | Remaining jail commands, logs, statistics, events, structured output, volumes, `rctl` limits, system inspection. | Planned |
 | **4 — Virtual networking** | `epair(4)`/`bridge(4)` networks and VNET jails. | Planned |
 | **5 — Distribution** | Registry pull/push, image tagging, save and load. | Planned |
@@ -82,7 +82,7 @@ jails or images.
 
 ```sh
 # Prepare the host: datasets, loopback interface, pf anchor (Phase 1)
-hp init
+hp setup
 
 # Pull a base image
 hp pull freebsd:14.5-RELEASE
@@ -109,20 +109,24 @@ hp rm web01
 # Build a custom image from a Jailfile (Phase 2)
 hp build -t myapp:latest .
 
+# Scaffold a Jailfile in the current directory (Phase 2)
+hp init
+
 # Show system-wide disk usage (Phase 3)
 hp system df
 ```
 
-Phase 1 covers `init`, `pull`, `run`, `ps`, `exec`, `stop`, `rm`, `images` and
+Phase 1 covers `setup`, `pull`, `run`, `ps`, `exec`, `stop`, `rm`, `images` and
 `rmi`. The remaining commands are scheduled in later phases; see
 [BRD.md](./BRD.md).
 
 ## 🛠️ Management commands
 
-This section describes the full target interface. `hp init` prepares the host
-and must run first. Phase 1 implements `init`, `pull`, `run`, `ls`/`ps`,
+This section describes the full target interface. `hp setup` prepares the host
+and must run first. Phase 1 implements `setup`, `pull`, `run`, `ls`/`ps`,
 `exec`, `stop`, `rm`, `images` and `rmi`; the other commands follow in later
-phases as described in [BRD.md](./BRD.md).
+phases as described in [BRD.md](./BRD.md). `hp init` scaffolds a Jailfile and
+arrives with the Phase 2 build work.
 
 ### 🔒 `jail` — manage jails
 
@@ -229,7 +233,8 @@ hp update      hp wait        hp build
 The planned `Jailfile` would define the steps to build a jail image, analogous
 to a `Dockerfile`. Supported instructions are `FROM`, `RUN`, `COPY`, `ENV`,
 `EXPOSE`, `ENTRYPOINT` and `CMD`. Image building is Phase 2 and is not
-implemented:
+implemented. `hp init` scaffolds a `Jailfile` in the current directory,
+analogous to `docker init`, and arrives with the same phase:
 
 ```dockerfile
 FROM freebsd:14.5-RELEASE
@@ -246,9 +251,10 @@ ENTRYPOINT ["/usr/local/sbin/nginx"]
 CMD ["-g", "daemon off;"]
 ```
 
-Containers support two runtime modes: `INIT rc`, which boots `/etc/rc` for
-full userland services, and `ENTRYPOINT` mode, which runs a single foreground
-process and stops the jail when that process exits.
+Jails support two runtime modes: `run-control` (`rc`), which boots `/etc/rc`
+for full userland services, and `entry-point` (`ep`), which runs a single
+foreground process and stops the jail when that process exits. `entry-point`
+is the default.
 
 ## 🔧 Configuration
 
@@ -264,16 +270,22 @@ log_dir: /var/log/harry-potter
 zfs:
   enabled: true
   pool: zroot
-  dataset: zroot/jails
+  dataset: zroot/harry-potter
 
 network:
-  default_interface: em0
-  default_subnet: 10.0.0.0/24
+  # Dedicated loopback for jail addressing.
+  jail_interface: lo1
+  jail_subnet: 10.0.0.0/24
+  # Host NIC used by pf redirects; never used for jail addressing.
+  external_interface: em0
 
 templates:
   dir: /var/db/harry-potter/templates
   mirror: https://download.freebsd.org/releases
 ```
+
+The plan settles the final network keys; the scaffold's current
+`default_interface` and `default_subnet` settings are replaced by these.
 
 Pass a custom path with the global `--config` flag.
 

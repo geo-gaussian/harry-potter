@@ -12,7 +12,7 @@ const (
 	DefaultLogDir      = "/var/log/harry-potter"
 	DefaultTemplateDir = "/var/db/harry-potter/templates"
 	DefaultZFSPool     = "zroot"
-	DefaultZFSDataset  = "zroot/jails"
+	DefaultZFSDataset  = "zroot/harry-potter"
 )
 
 type Config struct {

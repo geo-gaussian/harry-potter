@@ -24,10 +24,10 @@ listed under **❓ Decisions** rather than assumed.
 
 **In scope** — BRD FR-01 to FR-10:
 
-- `init` host preparation;
+- `setup` host preparation;
 - `pull` of official FreeBSD base images;
 - `run`, `ps`, `exec`, `stop` and `rm`;
-- dual runtime modes (`entrypoint` and `rc`);
+- dual runtime modes (`entry-point`/`ep` and `run-control`/`rc`);
 - `pf` port mapping inside the `harry-potter` anchor;
 - `images` and `rmi`;
 - durable JSON state, image identity and reconciliation.
@@ -53,15 +53,15 @@ listed under **❓ Decisions** rather than assumed.
   aliases (`container`, `c`) and Docker-parity statements.
 
 The specification uses *jail* as the default noun and *container* only where
-the Docker comparison is the point. Dataset and state field names are settled
-in the plan so that the configured root `zroot/jails` does not become the
-redundant `zroot/jails/jails`.
+the Docker comparison is the point. The configured dataset root is
+`zroot/harry-potter`, with `images/` and `jails/<jail-id>` beneath it, so the
+layout does not repeat the `jails` noun.
 
 ## 🎭 User Scenarios and Testing
 
 ### 👤 User Story 1 — Prepare a host safely (Priority: P1)
 
-An operator installs harry-potter on a fresh FreeBSD host and runs `hp init`.
+An operator installs harry-potter on a fresh FreeBSD host and runs `hp setup`.
 The command reports the datasets, loopback address and `pf` anchor it intends to
 use, verifies prerequisites, and creates only what is missing. Re-running it
 changes nothing.
@@ -69,25 +69,25 @@ changes nothing.
 **Why this priority**: every other command depends on the dataset root, address
 pool and `pf` anchor being valid.
 
-**Independent Test**: on a clean host, run `init`, capture `zfs list`,
-`ifconfig` and `pfctl -sA`, then run `init` again and confirm the second run
+**Independent Test**: on a clean host, run `setup`, capture `zfs list`,
+`ifconfig` and `pfctl -sA`, then run `setup` again and confirm the second run
 reports no changes and exits 0.
 
 **Acceptance Scenarios**:
 
 1. **Given** a host without the dataset hierarchy, **When** the operator runs
-   `hp init`, **Then** the `images` and `containers` datasets exist under the
+   `hp setup`, **Then** the `images` and `jails` datasets exist under the
    configured root and the command exits 0.
-2. **Given** an initialised host, **When** the operator runs `hp init` again,
+2. **Given** an initialised host, **When** the operator runs `hp setup` again,
    **Then** no ZFS, interface or firewall change is made and the command exits
    0.
 3. **Given** `pf` is disabled or the anchor is not included, **When** the
-   operator runs `hp init`, **Then** the command explains how to include the
+   operator runs `hp setup`, **Then** the command explains how to include the
    anchor, makes no firewall change and exits non-zero.
 4. **Given** the configured address block overlaps an existing interface
-   route, **When** the operator runs `hp init`, **Then** the command refuses
+   route, **When** the operator runs `hp setup`, **Then** the command refuses
    with an actionable error and changes nothing.
-5. **Given** `--dry-run`, **When** the operator runs `hp init --dry-run`,
+5. **Given** `--dry-run`, **When** the operator runs `hp setup --dry-run`,
    **Then** every intended change is reported and the host is not modified.
 
 ---
@@ -224,19 +224,21 @@ recorded, and the jail's state reflects how the process ended.
 **Why this priority**: the dual execution model is a stated product objective,
 but either mode alone still delivers a usable jail.
 
-**Independent Test**: run a jail in `entrypoint` mode with
-`/bin/sh -c 'exit 3'` and confirm the recorded exit code is 3; run one in `rc`
-mode and confirm `/etc/rc` starts services and `stop` shuts them down.
+**Independent Test**: run a jail in `entry-point` mode with
+`/bin/sh -c 'exit 3'` and confirm the recorded exit code is 3; run one in
+`run-control` mode and confirm `/etc/rc` starts services and `stop` shuts them
+down.
 
 **Acceptance Scenarios**:
 
-1. **Given** `--runtime entrypoint`, **When** the foreground process exits 3,
+1. **Given** `--runtime entry-point`, **When** the foreground process exits 3,
    **Then** the jail stops, state records exit code 3 and `hp ps -a` shows an
    exited status.
-2. **Given** `--runtime rc`, **When** the jail starts, **Then** `/etc/rc`
-   boots the image's services and the jail remains running.
-3. **Given** a jail in `rc` mode, **When** the operator runs `hp stop`,
-   **Then** services receive a clean shutdown before the jail is killed.
+2. **Given** `--runtime run-control`, **When** the jail starts, **Then**
+   `/etc/rc` boots the image's services and the jail remains running.
+3. **Given** a jail in `run-control` mode, **When** the operator runs
+   `hp stop`, **Then** services receive a clean shutdown before the jail is
+   killed.
 4. **Given** any jail, **When** its state is inspected, **Then** the
    runtime mode and network mode are present.
 
@@ -315,26 +317,27 @@ running.
 
 #### 🖥️ Host Initialisation
 
-- **FR-001**: `init` MUST resolve settings in the order command-line flag,
+- **FR-001**: `setup` MUST resolve settings in the order command-line flag,
   environment variable, configuration file, built-in default.
-- **FR-002**: `init` MUST validate, before any mutation, that the process runs
+- **FR-002**: `setup` MUST validate, before any mutation, that the process runs
   as root, ZFS is available, the data directory is writable, `pf` is enabled and
   the `harry-potter` anchor is included.
-- **FR-003**: `init` MUST create the `images` and `containers` datasets beneath
-  the configured dataset root and MUST leave existing datasets and their
+- **FR-003**: `setup` MUST create the `images` and `jails` datasets beneath the
+  configured dataset root and MUST leave existing datasets and their
   properties untouched.
-- **FR-004**: `init` MUST create or verify a dedicated loopback interface
+- **FR-004**: `setup` MUST create or verify a dedicated loopback interface
   carrying the configured address block, with defaults of `lo1` and
   `10.0.0.0/24`; it MUST NOT attach jails to the host's LAN interface.
-- **FR-005**: `init` MUST refuse a configured address block that overlaps an
+- **FR-005**: `setup` MUST refuse a configured address block that overlaps an
   existing interface route, naming the conflicting route and making no change.
-- **FR-006**: `init` MUST NOT edit `/etc/pf.conf`. When the anchor is missing it
-  MUST print the exact lines to add, make no firewall change and exit non-zero.
-- **FR-007**: `init` MUST support `--dry-run`, reporting every intended change
+- **FR-006**: `setup` MUST NOT edit `/etc/pf.conf`. When the anchor is missing
+  it MUST print the exact lines to add, make no firewall change and exit
+  non-zero.
+- **FR-007**: `setup` MUST support `--dry-run`, reporting every intended change
   without applying it.
-- **FR-008**: `init` MUST be idempotent: a second run on an initialised host
+- **FR-008**: `setup` MUST be idempotent: a second run on an initialised host
   reports no changes and exits 0.
-- **FR-009**: `init` MUST refuse a dataset root equal to a pool root or
+- **FR-009**: `setup` MUST refuse a dataset root equal to a pool root or
   containing unrelated child datasets, unless the operator passes `--force`;
   forcing MUST print a warning naming the affected datasets.
 
@@ -370,7 +373,7 @@ running.
 - **FR-019**: `run` MUST require a locally registered image and MUST name the
   `pull` command when it is absent.
 - **FR-020**: `run` MUST create a writable clone of the image's `@base`
-  snapshot at `<dataset-root>/containers/<jail-id>`.
+  snapshot at `<dataset-root>/jails/<jail-id>`.
 - **FR-021**: `run` MUST allocate an address from the configured pool, using
   `--ip` when supplied. A requested address outside the subnet, already
   allocated, or an exhausted pool MUST fail before cloning.
@@ -414,13 +417,16 @@ running.
 #### 🔁 Runtime Modes
 
 - **FR-038**: Every jail record MUST include the runtime mode
-  (`entrypoint` or `rc`) and the network mode (`loopback-alias` in Phase 1).
-- **FR-039**: `entrypoint` mode MUST run a single foreground process; when it
+  (`entry-point` or `run-control`) and the network mode (`loopback-alias` in
+  Phase 1).
+- **FR-039**: `entry-point` mode MUST run a single foreground process; when it
   exits, the jail MUST stop and the exit code MUST be recorded.
-- **FR-040**: `rc` mode MUST boot `/etc/rc`; `stop` MUST give services a clean
-  shutdown before escalating to a kill.
-- **FR-041**: The default runtime mode MUST be `entrypoint`, with `rc` selected
-  explicitly on the command line.
+- **FR-040**: `run-control` mode MUST boot `/etc/rc`; `stop` MUST give services
+  a clean shutdown before escalating to a kill.
+- **FR-041**: The default runtime mode MUST be `entry-point`; `run-control` is
+  selected explicitly on the command line. The flag accepts `ep` and
+  `entry-point` as synonyms for `entry-point`, and `rc` and `run-control` as
+  synonyms for `run-control`.
 
 #### 🌐 Port Mapping
 
@@ -495,9 +501,12 @@ running.
 - **FR-065**: Adapter tests MUST replay golden fixtures under `testdata/`
   stamped with the FreeBSD version and the command that produced them; fixtures
   MUST be refreshed only in a reviewed change.
-- **FR-066**: E2E tests MUST run on a real FreeBSD host against a dedicated
+- **FR-066**: E2E tests MUST run in a real FreeBSD environment — the
+  `vmactions` CI VM or a bhyve guest on the test host — against a dedicated
   file-backed pool and a test anchor, MUST inject at least one failure per
-  lifecycle stage and MUST verify teardown leaves no residue.
+  lifecycle stage and MUST verify teardown leaves no residue. At each phase
+  exit, one run MUST execute directly on the pinned 14.5 host to validate the
+  `pf` and network path on real hardware.
 
 ### 🗂️ Key Entities
 
@@ -512,29 +521,29 @@ running.
 
 ### 🧱 Design Constraints
 
-- **Dataset layout** — beneath the configured root: `images/<encoded-image>`
-  with `@base`, and a writable clone per jail. The provisional clone path is
-  `containers/<jail-id>`; the final noun and root layout are settled
-  together in the plan so that `zroot/jails` does not yield
-  `zroot/jails/jails`. The exact encoding is fixed by FR-054.
+- **Dataset layout** — the configured root is `zroot/harry-potter`, with
+  `images/<encoded-image>` and `@base`, and a writable `jails/<jail-id>` clone
+  per jail. The exact encoding is fixed by FR-054.
 - **Execution model** — a direct, root-privileged CLI with no daemon; every
   command queries the host and persists through `StateStore`.
 - **Adapters** — `ZFSManager`, `JailManager`, `NetworkManager` and `StateStore`
   depend on `CommandRunner`; no adapter owns business rules.
-- **Configuration** — `data_dir`, `zfs.dataset`, `templates.mirror`,
-  `templates.dir`, `network.interface` and `network.subnet`. The current
-  `network.default_interface` default of `em0` conflicts with the dedicated
-  loopback requirement and is resolved in the plan.
-- **Command surface** — `hp init`, `hp pull`, `hp run`, `hp ps`, `hp exec`,
+- **Configuration** — `data_dir`, `zfs.dataset` (default
+  `zroot/harry-potter`), `templates.mirror`, `templates.dir`, and the network
+  settings. The plan splits the current `network.default_interface` and
+  `default_subnet` pair (`em0` and `10.0.0.0/24`) into the dedicated jail
+  loopback (`lo1`, `10.0.0.0/24`) and a separate external interface used for
+  `pf` redirects, so the external NIC is never used for jail addressing.
+- **Command surface** — `hp setup`, `hp pull`, `hp run`, `hp ps`, `hp exec`,
   `hp stop`, `hp rm`, `hp images` and `hp rmi`, plus their management-group
-  equivalents where the command tree already defines them. `hp init` is
+  equivalents where the command tree already defines them. `hp setup` is
   documented in the README and BRD but is not registered in `command/` yet;
-  Phase 1 adds it as a root command. Docker's `docker init` scaffolds build
-  files, whereas `hp init` prepares the host, so the shared name does not imply
-  shared semantics.
-- **Runtime mode flag** — `--runtime entrypoint|rc` is proposed and defaults to
-  `entrypoint` (FR-041); the final flag name is recorded in **❓ Decisions**.
-  Docker's `--init` injects a tiny PID 1 reaper and is not the same control.
+  Phase 1 adds it as a root command. `hp init` is reserved for the Phase 2
+  Jailfile scaffolder, mirroring `docker init`, and is out of Phase 1 scope.
+- **Runtime mode flag** — `--runtime ep|entry-point|rc|run-control`; `ep` and
+  `entry-point` are synonyms, `rc` and `run-control` are synonyms, and
+  `entry-point` is the default (FR-041). Docker's `--init` injects a tiny PID 1
+  reaper and is not the same control.
 - **State format** — state is JSON: machine-written, strict, serialised with the
   standard library and deterministic for atomic writes, schema versions and
   tests. YAML remains the user-facing configuration format. A YAML export can
@@ -546,7 +555,7 @@ running.
 
 ### 📊 Measurable Outcomes
 
-- **SC-001**: On a clean pinned FreeBSD host, the sequence `init`, `pull`,
+- **SC-001**: On a clean pinned FreeBSD host, the sequence `setup`, `pull`,
   `run -d`, `ps`, `exec`, `stop`, `rm` completes with exit status 0 and requires
   no manual dataset, interface or `pf` command.
 - **SC-002**: After `rm` or a failed lifecycle stage, `zfs list`, `jls`,
@@ -556,12 +565,12 @@ running.
   reported stopped or in error on the next command, never running.
 - **SC-004**: A service published with `-p` is reachable on the host port within
   5 seconds of `run` returning and refused within 5 seconds of `stop` or `rm`.
-- **SC-005**: `init` and a repeated `pull` of the same digest are idempotent:
+- **SC-005**: `setup` and a repeated `pull` of the same digest are idempotent:
   the second invocation changes nothing and exits 0.
 - **SC-006**: CI reports 100% statement coverage for every non-excluded package
   and a green FreeBSD E2E job.
-- **SC-007**: Failure injection at clone, start, exec, stop and destroy leaves no
-  orphaned dataset, jail, address or rule in every case.
+- **SC-007**: Failure injection at clone, start, exec, stop and destroy leaves
+  no orphaned dataset, jail, address or rule in every case.
 - **SC-008**: The binary cross-compiles for `freebsd/amd64` and `freebsd/arm64`
   and runs on a base installation without Python, Perl or third-party packages.
 
@@ -569,9 +578,9 @@ running.
 
 | Scenario | Required behaviour |
 | :--- | :--- |
-| `pf` disabled or anchor absent | `init` fails with the exact configuration lines, changes nothing. |
-| Address block overlaps an existing route | `init` refuses before mutation and names the route. |
-| ZFS unavailable or root dataset missing | `init` fails before mutation with the failing check. |
+| `pf` disabled or anchor absent | `setup` fails with the exact configuration lines, changes nothing. |
+| Address block overlaps an existing route | `setup` refuses before mutation and names the route. |
+| ZFS unavailable or root dataset missing | `setup` fails before mutation with the failing check. |
 | Checksum missing or mismatched | `pull` aborts, removes temporary files, registers nothing. |
 | Mirror unavailable after retries | `pull` fails, leaves no partial dataset or image record. |
 | Extraction interrupted | `pull` removes the partial dataset; reconciliation reports any residue. |
@@ -598,6 +607,8 @@ running.
 - The operator runs the CLI as root and does not install it setuid or setgid.
 - The operator has included `anchor "harry-potter/*"` in the active `pf`
   configuration once; harry-potter never edits it.
+- The dataset root defaults to `zroot/harry-potter`, with `images/` and
+  `jails/` beneath it.
 - The default address block can be changed when it overlaps the host's LAN; no
   jail is attached to the LAN interface in Phase 1.
 - Only official FreeBSD `base.txz` archives are pulled; there is no registry.
@@ -612,39 +623,46 @@ running.
 
 ### 🧪 Verification Environments
 
-- **amd64** — the pinned 14.5 test host runs the authoritative E2E suite.
+- **amd64 CI** — `vmactions/freebsd-vm@v1` boots a FreeBSD 14.5 guest with
+  QEMU on an `ubuntu-latest` runner and runs the E2E suite on every pull
+  request. The guest runs as root, so a file-backed ZFS pool, `jail`/`jexec`
+  and `pf` are exercised inside it.
 - **arm64 build** — CI cross-compiles for `freebsd/arm64` and runs unit tests
   on the host architecture.
-- **arm64 runtime** — `vmactions/freebsd-vm@v1` can boot a 14.5 aarch64 guest
-  under QEMU on a GitHub-hosted x86 runner. That covers smoke-level runtime
-  checks, but it is emulated and is neither a performance test nor a substitute
-  for native hardware. A FreeBSD 14.5 aarch64 VM under UTM or QEMU on Apple
-  Silicon is the local equivalent.
-- **Graviton** — FreeBSD 14.5 publishes arm64 EC2 AMIs, including ZFS and
-  cloud-init variants, so a Graviton instance is a viable disposable native
-  arm64 runtime. It costs money and tests on EBS rather than the home server,
-  so use it for runtime smoke checks rather than as the default E2E host.
-- **Runner proof** — whichever runner is chosen must demonstrate ZFS, `jail`
-  and `pf` inside the guest before it satisfies the E2E requirement. If
-  `vmactions` cannot exercise them, fall back to a self-hosted 14.5 runner.
+- **arm64 runtime** — `arch: aarch64` boots a 14.5 guest under emulation on an
+  x86 runner for build and smoke checks. It is slower than native hardware and
+  is not a performance test. A Graviton instance using the 14.5 arm64 ZFS AMI,
+  or a FreeBSD 14.5 aarch64 VM under UTM or QEMU on Apple Silicon, covers
+  native runtime.
+- **amd64 hardware** — a bhyve guest on the pinned 14.5 home server provides
+  an isolated, disposable E2E environment with its own kernel, ZFS, `pf` and
+  network stack. At each phase exit, one run executes directly on the host to
+  validate the real NIC and LAN path.
+- **No nested jails** — the E2E environment is the `vmactions` VM, a bhyve
+  guest or the host, never a jail. `pf`, `lo1` aliasing and `zpool` creation
+  are host-level operations that a jail cannot own without near-host
+  privileges.
+- **Runner proof** — the chosen environment must demonstrate ZFS, `jail` and
+  `pf` before it satisfies the E2E requirement. If `vmactions` cannot exercise
+  them, fall back to a self-hosted 14.5 runner.
 
 ## ❓ Decisions
 
-The open rows must be settled in the plan or before the affected issue starts.
-OD-1 is resolved for the MVP.
+OD-1 and OD-4 to OD-9 are resolved. OD-2, OD-3 and OD-10 are settled in the
+plan or before the affected issue starts.
 
 | ID | Decision | Status | Value or proposal | Why it matters |
 | :--- | :--- | :--- | :--- | :--- |
 | **OD-1** | Pinned FreeBSD release and supported range | **Resolved** | `14.5-RELEASE` only, on `amd64` and `arm64` | Fixtures, version checks and the support statement depend on it. |
 | **OD-2** | Kernel-versus-userland comparison mechanism | Open | Verify `freebsd-version` and `uname` behaviour on 14.5-RELEASE | BRD requires the check but forbids assuming a flag. |
 | **OD-3** | Reversible dataset-name escaping scheme | Open | Define in the plan with round-trip tests | Determines dataset names and collision safety. |
-| **OD-4** | FreeBSD CI runner or provider for E2E | Open | `vmactions/freebsd-vm@v1` on GitHub-hosted runners: `release: 14.5`, `arch: amd64` for E2E and `arch: aarch64` for build and smoke; Graviton EC2 with the 14.5 arm64 ZFS AMI for native-arm64 runtime; self-hosted 14.5 runner as fallback | The plan must prove ZFS, `jail` and `pf` inside the guest; `vmactions` removes the hardware gap, and Graviton covers native arm64 when needed. |
-| **OD-5** | Loopback interface and subnet defaults | Open | `lo1` with `10.0.0.0/24`, replacing `network.default_interface: em0` | The current sample configuration conflicts with the design and the LAN may already use the block. |
-| **OD-6** | Runtime-mode flag name | Open | `--runtime entrypoint\|rc`, default `entrypoint` | Keeps Docker's `--init` (PID 1 reaper) distinct from booting `/etc/rc`. |
-| **OD-7** | Jail identifier format | Open | 12 lowercase hexadecimal characters (48 bits) with a uniqueness check; 16 if longer IDs are preferred | Matches Docker's short-ID convention and keeps output compact; 10 is less familiar and 16 is noisier. |
-| **OD-8** | Port-redirect interface and reachability scope | Open | `rdr` on the configured external interface (`network.default_interface`, currently `em0`); host-local traffic arrives on `lo0` and needs a separate rule or the LAN address; assert host and LAN reachability | Defines the `pf` rules and the E2E assertion. |
-| **OD-9** | `rm` behaviour for a running jail | Open | Refuse and require `stop`, as Docker does; Phase 1 has no `-f` or `kill` override | Matches Docker's refusal and keeps Phase 1 free of a force-removal surface. |
-| **OD-10** | State schema version and file split | Open | Version 1, one file per entity kind plus event log | Sets the migration contract for later phases. |
+| **OD-4** | FreeBSD CI runner and E2E environment | **Resolved** | `vmactions/freebsd-vm@v1` on `ubuntu-latest` with `release: 14.5` runs amd64 E2E per pull request and aarch64 build/smoke under emulation; a bhyve guest on the pinned 14.5 host provides isolated E2E; one direct host run per phase exit; Graviton or an Apple Silicon VM covers native arm64 | `vmactions` gives reproducible per-PR coverage, bhyve gives an isolated real-kernel environment, and the phase-exit run covers the real NIC and LAN path. |
+| **OD-5** | Loopback interface and subnet defaults | **Resolved** | `lo1` with `10.0.0.0/24` for jail addressing, configurable and overlap-checked; the external NIC remains separate and is used only by `pf` redirects | The jail loopback must not be the LAN interface, and the default block may collide with the LAN. |
+| **OD-6** | Runtime-mode flag name | **Resolved** | `--runtime ep\|entry-point\|rc\|run-control`, default `entry-point`; `ep`/`entry-point` and `rc`/`run-control` are synonyms | Keeps Docker's `--init` (PID 1 reaper) distinct from booting `/etc/rc`. |
+| **OD-7** | Jail identifier format | **Resolved** | 10 lowercase hexadecimal characters (40 bits) with a uniqueness check | Compact output with enough entropy for a single host; the uniqueness check removes the collision risk. |
+| **OD-8** | Port-redirect interface and reachability scope | **Resolved** | `rdr` on the configured external interface; host-local traffic arrives on `lo0` and needs a separate rule or the LAN address; assert host and LAN reachability at the phase-exit hardware run | Defines the `pf` rules and what "reachable" means in E2E. |
+| **OD-9** | `rm` behaviour for a running jail | **Resolved** | Refuse and require `stop`, as Docker does; Phase 1 has no `-f` or `kill` override | Matches Docker's refusal and keeps Phase 1 free of a force-removal surface. |
+| **OD-10** | State schema version and file split | Open | Version 1, one file per entity kind plus event log; JSON is the canonical format, with an explicit `export --format yaml` later | Sets the migration contract for later phases. |
 
 ## 🔗 Traceability
 

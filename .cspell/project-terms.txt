@@ -1,3 +1,5 @@
+aarch64
+bhyve
 Codeberg
 devfs
 epair
@@ -5,6 +7,7 @@ Forgejo
 FreeBSD
 gofmt
 golangci
+Graviton
 harry-potter
 Jailfile
 jailctl

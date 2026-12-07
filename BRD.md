@@ -29,7 +29,7 @@ migration path, so that the simplification is reversible rather than silent.
 `potter` aliases. The earlier working title `jailctl` is dropped. Identifiers
 use the project name or the configured paths: `/var/db/harry-potter` for state,
 `harry-potter/*` for the `pf` anchor, and the configured dataset root
-(`zroot/jails` by default) for storage.
+(`zroot/harry-potter` by default) for storage.
 
 ## 🎯 Intended Outcome
 
@@ -47,8 +47,8 @@ The end state provides:
   events and pruning.
 
 Phase 1 delivers only the subset needed to prove the concept end to end:
-host initialisation, base image acquisition, container lifecycle, `pf` port
-mapping and durable state.
+host setup, base image acquisition, jail lifecycle, `pf` port mapping and
+durable state.
 
 ## 🧭 Business Objectives
 
@@ -76,27 +76,27 @@ later phases are indicative and each requires its own reviewed specification.
 
 | Phase | Outcome | Exit criteria |
 | :--- | :--- | :--- |
-| **Phase 1 — MVP core** | `init`, base image `pull`, `run`/`ps`/`exec`/`stop`/`rm`, `images`/`rmi`, dual runtime modes, `pf` port mapping, durable state. | A jail can be pulled, run, inspected, executed into and removed on a clean FreeBSD host; state survives restart. |
-| **Phase 2 — Builds** | `Jailfile` parsing and content-addressable ZFS layer caching. | An unchanged `Jailfile` rebuild reuses every layer; a changed `COPY` invalidates only the affected layers. |
+| **Phase 1 — MVP core** | `setup`, base image `pull`, `run`/`ps`/`exec`/`stop`/`rm`, `images`/`rmi`, dual runtime modes, `pf` port mapping, durable state. | A jail can be pulled, run, inspected, executed into and removed on a clean FreeBSD host; state survives restart. |
+| **Phase 2 — Builds** | `init` Jailfile scaffolding, `Jailfile` parsing and content-addressable ZFS layer caching. | An unchanged `Jailfile` rebuild reuses every layer; a changed `COPY` invalidates only the affected layers. |
 | **Phase 3 — Operational parity** | Remaining jail lifecycle commands, logs, statistics, events, structured output, volumes, `rctl` limits, system inspection and pruning. | The README command surface is implemented or explicitly deferred. |
 | **Phase 4 — Virtual networking** | `epair(4)`/`bridge(4)` virtual networks and VNET jails, replacing Phase 1 address aliasing. | Jails have their own network stack; `pf` mapping still works. |
 | **Phase 5 — Distribution** | Registry `pull`/`push`/`login`, image `tag`/`save`/`load`/`history`. | Images can be moved between hosts through a registry. |
 
 ## 📋 Functional Requirements
 
-### 🧱 Phase 1 — Host Setup, Base Images and Container Lifecycle
+### 🧱 Phase 1 — Host Setup, Base Images and Jail Lifecycle
 
 | ID | Requirement | Description |
 | :--- | :--- | :--- |
-| **FR-01** | **Host initialisation** | `init` must create the dataset hierarchy beneath the configured dataset root, create and verify the loopback interface used for jail addressing, and verify that the `harry-potter` `pf` anchor is included in the active ruleset. It must be idempotent, must not edit `/etc/pf.conf` directly, and must report what it would change before changing it. |
+| **FR-01** | **Host initialisation** | `setup` must create the dataset hierarchy beneath the configured dataset root, create and verify the loopback interface used for jail addressing, and verify that the `harry-potter` `pf` anchor is included in the active ruleset. It must be idempotent, must not edit `/etc/pf.conf` directly, and must report what it would change before changing it. |
 | **FR-02** | **Base image acquisition** | `pull` must download an official FreeBSD release archive (`base.txz`), verify its SHA256 checksum, extract it into a dataset, and create a read-only `@base` snapshot. Images must be registered with a `repository:tag` identity, a digest and a source, not only a dataset name. |
-| **FR-03** | **Container lifecycle** | `run` must create a writable ZFS clone of the image snapshot, start the jail, and support detached (`-d`) and interactive (`-it`) execution. `ps` must list containers, `exec` must run commands inside a running jail through `jexec(8)`, `stop` must halt a jail cleanly, and `rm` must remove it. |
-| **FR-04** | **Dual runtime modes** | Containers must support `INIT rc` mode (booting `/etc/rc`) and `ENTRYPOINT` mode (executing a single foreground process and stopping the jail when it exits). The selected mode must be recorded in container state. |
-| **FR-05** | **Port mapping** | `-p <host_port>:<container_port>` must inject a `rdr` rule into the `harry-potter` `pf` anchor and remove it automatically on `stop` or `rm`. Rules must never be written outside the anchor. |
-| **FR-06** | **State inspection** | `ps` must display container ID, name, image, IP address, mapped ports and status, and `-a` must include stopped containers. Output must be derived from persisted state reconciled against the host, not from persisted state alone. |
-| **FR-07** | **Clean teardown** | `rm` must destroy the cloned dataset, release the allocated address, purge associated metadata and remove the container's `pf` rules. Teardown must tolerate partially created containers and busy datasets through bounded retries. |
-| **FR-08** | **Image listing and removal** | `images` must list locally available images with identity, size and age, and `rmi` must remove an image and its snapshots when no container references it. |
-| **FR-09** | **State persistence and reconciliation** | Container metadata, port allocations and image identities must be persisted durably under the configured data directory. On startup, the store must reconcile with actual jail and dataset state, marking containers that no longer exist as stopped or error rather than reporting them as running. |
+| **FR-03** | **Jail lifecycle** | `run` must create a writable ZFS clone of the image snapshot, start the jail, and support detached (`-d`) and interactive (`-it`) execution. `ps` must list jails, `exec` must run commands inside a running jail through `jexec(8)`, `stop` must halt a jail cleanly, and `rm` must remove it. |
+| **FR-04** | **Dual runtime modes** | Jails must support `run-control` (`rc`) mode (booting `/etc/rc`) and `entry-point` (`ep`) mode (executing a single foreground process and stopping the jail when it exits). The selected mode must be recorded in jail state. |
+| **FR-05** | **Port mapping** | `-p <host_port>:<jail_port>` must inject a `rdr` rule into the `harry-potter` `pf` anchor and remove it automatically on `stop` or `rm`. Rules must never be written outside the anchor. |
+| **FR-06** | **State inspection** | `ps` must display jail identifier, name, image, IP address, mapped ports and status, and `-a` must include stopped jails. Output must be derived from persisted state reconciled against the host, not from persisted state alone. |
+| **FR-07** | **Clean teardown** | `rm` must destroy the cloned dataset, release the allocated address, purge associated metadata and remove the jail's `pf` rules. Teardown must tolerate partially created jails and busy datasets through bounded retries. |
+| **FR-08** | **Image listing and removal** | `images` must list locally available images with identity, size and age, and `rmi` must remove an image and its snapshots when no jail references it. |
+| **FR-09** | **State persistence and reconciliation** | Jail metadata, port allocations and image identities must be persisted durably under the configured data directory. On startup, the store must reconcile with actual jail and dataset state, marking jails that no longer exist as stopped or error rather than reporting them as running. |
 | **FR-10** | **Image identity model** | Images must be identified by `repository:tag`, digest and source in state. Dataset names must encode that identity through a documented, reversible escaping scheme; the dataset name must not be the primary key. |
 
 ### 🏗️ Phase 2 — Declarative Builds and Layer Caching
@@ -112,11 +112,11 @@ later phases are indicative and each requires its own reviewed specification.
 | ID | Requirement | Description |
 | :--- | :--- | :--- |
 | **FR-14** | **Full jail lifecycle** | `create`, `start`, `restart`, `rename`, `pause`, `unpause`, `kill`, `cp`, `wait`, `attach`, `top` and `prune` must behave as documented in the README. |
-| **FR-15** | **Observability** | `logs`, `stats`, `system events`, `system df` and `system info` must report container and host behaviour without a background daemon, using an append-only event log and host queries. |
+| **FR-15** | **Observability** | `logs`, `stats`, `system events`, `system df` and `system info` must report jail and host behaviour without a background daemon, using an append-only event log and host queries. |
 | **FR-16** | **Structured output** | Every listing must support table, JSON and Go template output through a shared formatting layer, so that machine-readable output is consistent across commands. |
-| **FR-17** | **Volumes** | `volume create`, `inspect`, `ls`, `rm` and `prune` must manage named storage through `nullfs` mounts or ZFS datasets and mount it into containers. `run` must accept volume mounts. |
+| **FR-17** | **Volumes** | `volume create`, `inspect`, `ls`, `rm` and `prune` must manage named storage through `nullfs` mounts or ZFS datasets and mount it into jails. `run` must accept volume mounts. |
 | **FR-18** | **Resource limits** | CPU and memory limits must be applied through `rctl(8)` or jail parameters, and `update` must change limits on a running jail. |
-| **FR-19** | **Container-to-image operations** | `commit`, `diff`, `export` and `import` must create or transfer images from container state, using the same layer and identity model as builds. |
+| **FR-19** | **Jail-to-image operations** | `commit`, `diff`, `export` and `import` must create or transfer images from jail state, using the same layer and identity model as builds. |
 
 ### 🌐 Phase 4 — Virtual Networking
 
@@ -173,19 +173,19 @@ These are recorded so that they are not mistaken for defects or final design:
 - Prefer machine-readable output (`zfs -H -p`, `jls --libxo json`) to reduce
   fixture fragility; `pfctl` text output is the exception and needs the most
   care.
-- An automated E2E suite must run on a real FreeBSD host or virtual machine
-  using memory-backed or file-backed pools (`mdconfig` plus `zpool create`),
-  exercising real dataset cloning, jail isolation and `pf` routing without
-  risking the host.
+- An automated E2E suite must run in a real FreeBSD environment — the
+  `vmactions` CI VM or a bhyve guest on the test host — using memory-backed or
+  file-backed pools (`mdconfig` plus `zpool create`), exercising real dataset
+  cloning, jail isolation and `pf` routing without risking the host.
 - E2E must include teardown verification and at least one failure-injection
   case, so that partial failure does not leave orphaned state. A unit test that
   passes while E2E fails is treated as a defect in the unit test.
-- CI must run a FreeBSD job from Phase 1. Development on non-FreeBSD hosts uses
-  mocks and cross-compilation, and any behaviour not verified there must be
-  reported as such.
+- CI must run a FreeBSD E2E job from Phase 1 using `vmactions`. Development on
+  non-FreeBSD hosts uses mocks and cross-compilation, and any behaviour not
+  verified there must be reported as such.
 - Privileged or destructive tests must never run on a developer's host or
-  against a production pool. Test datasets live under a dedicated pool and
-  dataset root.
+  against a production pool. Use a bhyve guest or the dedicated test host with
+  a dedicated pool and dataset root.
 - Builds must be deterministic: identical inputs must produce identical layer
   hashes.
 
@@ -233,20 +233,20 @@ These are recorded so that they are not mistaken for defects or final design:
 ### 🗂️ ZFS Dataset Layout
 
 The dataset root comes from configuration (`zfs.dataset`, default
-`zroot/jails`):
+`zroot/harry-potter`):
 
 ```text
 <dataset>/
 ├── images/
 │   ├── freebsd-14.5-release@base      # Base OS snapshot
 │   └── <encoded-image>@layer-<hash>   # Cached build layers
-└── containers/
-    └── <container_id>/                # Writable clone of an image layer
+└── jails/
+    └── <jail_id>/                     # Writable clone of an image layer
 ```
 
 Image identity is canonical in the state store; the dataset path is a derived,
-escaped representation of it. Containers are writable clones of the layer
-snapshot they were created from.
+escaped representation of it. Jails are writable clones of the layer snapshot
+they were created from.
 
 ### 🔁 Layer Lifecycle
 
@@ -258,13 +258,13 @@ file contents, so a matching layer is reused without executing the step.
 
 ### 🌐 Network Model and Migration Path
 
-Phase 1 assigns each container an address on a dedicated loopback interface and
-configures the jail to use it. Jails share the host network stack. Phase 4
+Phase 1 assigns each jail an address on a dedicated loopback interface and
+configures it to use that address. Jails share the host network stack. Phase 4
 replaces this with `epair(4)`/`bridge(4)` and VNET jails.
 
 To keep that migration contained:
 
-- container state records a `network_mode` field from Phase 1;
+- jail state records a `network_mode` field from Phase 1;
 - address allocation, attachment and detachment sit behind `NetworkManager`;
 - `pf` mapping logic is independent of the addressing mode.
 
@@ -277,7 +277,7 @@ required:
 - `JailManager`: jail creation, execution, status polling and teardown;
 - `NetworkManager`: address allocation, interface attachment and `pf` anchor
   updates;
-- `StateStore`: container, image and port-allocation metadata plus an
+- `StateStore`: jail, image and port-allocation metadata plus an
   append-only event log;
 - `CommandRunner`: executes a host command with separate arguments and returns
   stdout, stderr and an exit code, so that adapters never call `os/exec`
@@ -291,7 +291,7 @@ of replacing it.
 ### 🧠 State and Recovery
 
 State lives under the configured data directory. On startup the store reconciles
-with `jls` and `zfs list`, correcting containers that were stopped, removed or
+with `jls` and `zfs list`, correcting jails that were stopped, removed or
 partially created while the CLI was not running. Dataset destruction uses a
 bounded retry loop with backoff to tolerate `dataset is busy`, and teardown
 removes `devfs` and `nullfs` mounts first.
@@ -313,7 +313,7 @@ over 14 weeks with a final buffer week.
 | Week | Dates | Scope |
 | :--- | :--- | :--- |
 | 1 | 7–13 Dec 2026 | Safety setup, `CommandRunner`, interfaces, CI coverage gate, state skeleton, Phase 1 spec |
-| 2 | 14–20 Dec | `init` and the ZFS adapter |
+| 2 | 14–20 Dec | `setup` and the ZFS adapter |
 | 3 | 21–27 Dec | `pull`: download, checksum, extraction |
 | 4 | 28 Dec–3 Jan | Image identity, escaping, state store, reconciliation |
 | 5 | 4–10 Jan 2027 | Jail adapter, `run`, `ps` |
@@ -366,16 +366,17 @@ binding.
 - **Host baseline:** FreeBSD 14.5-RELEASE on `amd64` or `arm64`, with ZFS
   required and `pf` enabled. Older releases, including 14.4-RELEASE, are
   unsupported for the MVP and are not tested.
-- **Test host:** a home FreeBSD server with a boot environment, a dedicated
-  file-backed test pool and console access. Production datasets and the live
-  `pf` ruleset are never used for testing.
+- **Test host:** a home FreeBSD server with a boot environment, a bhyve guest
+  for isolated E2E, a dedicated file-backed test pool and console access.
+  Production datasets and the live `pf` ruleset are never used for testing.
 - **Kernel-version check:** the comparison mechanism is not yet chosen; it must
   be verified on the target release rather than assumed.
-- **FreeBSD CI:** the runner or provider for the E2E job is not yet chosen.
+- **FreeBSD CI:** `vmactions/freebsd-vm@v1` provides the per-PR E2E job; a
+  bhyve guest on the home server provides the isolated phase-exit run.
 - **Phase 3 to 5 contents:** indicative only; each needs its own specification
   and may be re-sequenced.
 - **Dataset name encoding:** the reversible escaping scheme for `repository:tag`
-  identities is to be defined in the Phase 1 specification.
+  identities is to be defined in the Phase 1 plan.
 - **Canonical repository:** GitHub `geo-gaussian/harry-potter` for the MVP, and
   the Go module path matches it. A move to Codeberg may follow after the MVP is
   implemented; the module path and import paths change in the same change if
