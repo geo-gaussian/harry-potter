@@ -597,7 +597,7 @@ OD-1 is resolved for the MVP.
 | **OD-3** | Reversible dataset-name escaping scheme | Open | Define in the plan with round-trip tests | Determines dataset names and collision safety. |
 | **OD-4** | FreeBSD CI runner or provider for E2E | Open | Self-hosted runner on the test host, or `vmactions` | Required by the BRD from Phase 1. |
 | **OD-5** | Loopback interface and subnet defaults | Open | `lo1` with `10.0.0.0/24`, replacing `network.default_interface: em0` | The current sample configuration conflicts with the design and the LAN may already use the block. |
-| **OD-6** | Runtime-mode flag name | Open | `--runtime entrypoint|rc` | Avoids colliding with Docker's `--init` meaning. |
+| **OD-6** | Runtime-mode flag name | Open | `--runtime entrypoint\|rc` | Avoids colliding with Docker's `--init` meaning. |
 | **OD-7** | Container identifier format | Open | 12 lowercase hexadecimal characters | Affects URLs, dataset names and output stability. |
 | **OD-8** | Port-redirect interface and reachability scope | Open | Redirect on the configured external interface, reachable from host and LAN | Determines the `pf` rules and the E2E assertion. |
 | **OD-9** | `rm` behaviour for a running container | Open | Refuse and require `stop` | Phase 1 has no `kill` or `-f` surface. |
