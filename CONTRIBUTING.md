@@ -40,3 +40,11 @@ Describe the change, impact, and exact validation performed in the pull request,
 applying the same heading style there.
 For vulnerabilities, follow [SECURITY.md](./SECURITY.md) rather than filing a
 public issue.
+
+### 🏷️ Commit and Pull Request Titles
+
+Start the subject with the ticket number and a gerund phrase, for example
+`HP-003: Adding the Phase 1 specification`. Capitalise the first word after the
+colon, use British spelling, omit the trailing full stop and keep the subject
+within 72 characters. Pull request titles use the same form because GitHub
+squash-merges with the pull request title.

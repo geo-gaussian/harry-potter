@@ -108,6 +108,17 @@ read the template file and keep its headings and checklist when supplying a
 body non-interactively. Do not replace the template structure with a free-form
 body.
 
+## 🏷️ Commit and Pull Request Titles
+
+Commit subjects and pull request titles start with the ticket number and a
+gerund phrase, for example `HP-003: Adding the Phase 1 specification`.
+Capitalise the first word after the colon, use British spelling, omit the
+trailing full stop and keep the subject within 72 characters.
+
+GitHub uses the pull request title as the squash-merge subject, so both forms
+stay aligned. The convention applies to new work; earlier titles are left as
+they are.
+
 ## 🧭 Spec-Driven Work
 
 For substantial features, use `/speckit-specify`, review the spec, and proceed
