@@ -1,0 +1,619 @@
+# 📋 Feature Specification: Phase 1 — MVP Core
+
+**Feature Branch:** `hp-003/phase-1-spec`
+
+**Created:** 7 December 2026
+
+**Status:** Draft for review
+
+**Input:** HP-003 (#2); Phase 1 of [BRD.md](../../BRD.md)
+
+## 🎯 Overview
+
+Phase 1 is the first end-to-end product slice: prepare a FreeBSD host, obtain
+an official FreeBSD base image, run a jail from it, inspect and enter that jail,
+publish a port, then stop and remove it without leaving residue. It establishes
+the identity, state and adapter model that every later phase extends.
+
+This specification defines required behaviour and acceptance criteria. Interface
+signatures, the state schema and the dataset-name escaping scheme are settled in
+the plan that follows this review. Decisions that are not yet safe to fix are
+listed under **❓ Open Decisions** rather than assumed.
+
+### 📐 Scope Boundary
+
+**In scope** — BRD FR-01 to FR-10:
+
+- `init` host preparation;
+- `pull` of official FreeBSD base images;
+- `run`, `ps`, `exec`, `stop` and `rm`;
+- dual runtime modes (`entrypoint` and `rc`);
+- `pf` port mapping inside the `harry-potter` anchor;
+- `images` and `rmi`;
+- durable JSON state, image identity and reconciliation.
+
+**Out of scope for Phase 1** — deferred by [BRD.md](../../BRD.md):
+
+- `Jailfile` parsing, `build` and layer caching (Phase 2);
+- volumes, resource limits, logs, statistics, events, structured output,
+  `start`, `restart`, `rename`, `pause`, `kill`, `commit`, `diff`, `export` and
+  `import` (Phase 3);
+- VNET jails and virtual networks (Phase 4);
+- registry `push`/`login` and image `save`/`load` (Phase 5);
+- OCI images, Linuxulator, a daemon or a GUI.
+
+## 🎭 User Scenarios and Testing
+
+### 👤 User Story 1 — Prepare a host safely (Priority: P1)
+
+An operator installs harry-potter on a fresh FreeBSD host and runs `hp init`.
+The command reports the datasets, loopback address and `pf` anchor it intends to
+use, verifies prerequisites, and creates only what is missing. Re-running it
+changes nothing.
+
+**Why this priority**: every other command depends on the dataset root, address
+pool and `pf` anchor being valid.
+
+**Independent Test**: on a clean host, run `init`, capture `zfs list`,
+`ifconfig` and `pfctl -sA`, then run `init` again and confirm the second run
+reports no changes and exits 0.
+
+**Acceptance Scenarios**:
+
+1. **Given** a host without the dataset hierarchy, **When** the operator runs
+   `hp init`, **Then** the `images` and `containers` datasets exist under the
+   configured root and the command exits 0.
+2. **Given** an initialised host, **When** the operator runs `hp init` again,
+   **Then** no ZFS, interface or firewall change is made and the command exits
+   0.
+3. **Given** `pf` is disabled or the anchor is not included, **When** the
+   operator runs `hp init`, **Then** the command explains how to include the
+   anchor, makes no firewall change and exits non-zero.
+4. **Given** the configured address block overlaps an existing interface
+   route, **When** the operator runs `hp init`, **Then** the command refuses
+   with an actionable error and changes nothing.
+5. **Given** `--dry-run`, **When** the operator runs `hp init --dry-run`,
+   **Then** every intended change is reported and the host is not modified.
+
+---
+
+### 👤 User Story 2 — Pull a base image and run a detached jail (Priority: P1)
+
+An operator pulls an official FreeBSD release and starts a background jail from
+it. The command returns a container identifier once the jail is running and
+recorded in state.
+
+**Why this priority**: this is the smallest journey that delivers the product's
+core value.
+
+**Independent Test**: run `hp pull freebsd:<release>`, then
+`hp run -d --name demo freebsd:<release> /bin/sh -c 'sleep 60'`, and confirm the
+jail appears in `jls` and in `hp ps`.
+
+**Acceptance Scenarios**:
+
+1. **Given** a supported release and a reachable mirror, **When** the operator
+   runs `hp pull freebsd:<release>`, **Then** an image is registered with
+   `repository:tag`, digest, source, size and architecture, and a read-only
+   `@base` snapshot exists.
+2. **Given** a pulled image, **When** the operator runs `hp run -d`, **Then** a
+   writable clone exists, the jail is running, and state records the container
+   identity, dataset, address and runtime mode.
+3. **Given** a missing image, **When** the operator runs `hp run`, **Then** the
+   command fails with a message naming the `pull` command and creates no
+   dataset, jail or state record.
+4. **Given** a checksum mismatch during `pull`, **When** the command fails,
+   **Then** no image is registered and no partial image dataset remains.
+5. **Given** a container name that is already in use, **When** the operator
+   runs `hp run --name`, **Then** the command fails before creating any
+   resource.
+
+---
+
+### 👤 User Story 3 — Inspect and enter a running container (Priority: P1)
+
+An operator lists containers, checks which address and ports each uses, and runs
+a command inside one without opening a separate shell session.
+
+**Why this priority**: without inspection, a running jail cannot be operated or
+debugged.
+
+**Independent Test**: run two containers, one running and one stopped, and
+compare `hp ps` with `hp ps -a`; run `hp exec` with a command that exits 7 and
+confirm the CLI exits 7.
+
+**Acceptance Scenarios**:
+
+1. **Given** a running container, **When** the operator runs `hp ps`, **Then**
+   the output shows identifier, name, image, IP address, published ports and
+   status.
+2. **Given** a stopped container, **When** the operator runs `hp ps`, **Then**
+   it is omitted; when the operator runs `hp ps -a`, **Then** it is shown with
+   a stopped status.
+3. **Given** a running container, **When** the operator runs
+   `hp exec <container> sh -c 'exit 7'`, **Then** stdout and stderr are
+   forwarded and the CLI exits 7.
+4. **Given** a stopped or absent container, **When** the operator runs
+   `hp exec`, **Then** the command fails with a clear error and does not start a
+   jail.
+
+---
+
+### 👤 User Story 4 — Stop and remove without residue (Priority: P1)
+
+An operator stops a jail and removes it. The dataset, address, port allocation
+and `pf` rules are released, and a second `rm` reports that the container no
+longer exists without corrupting state.
+
+**Why this priority**: clean teardown is the host-safety guarantee the product
+is judged on.
+
+**Independent Test**: run a container with a published port, call `stop`, then
+`rm`, and verify with `jls`, `zfs list`, `ifconfig` and
+`pfctl -a harry-potter -sr` that nothing remains.
+
+**Acceptance Scenarios**:
+
+1. **Given** a running container, **When** the operator runs `hp stop`, **Then**
+   the jail stops within the configured timeout, its `pf` rules are removed, its
+   dataset remains and state reports stopped.
+2. **Given** a stopped container, **When** the operator runs `hp rm`, **Then**
+   the dataset is destroyed, the address and ports are released, `pf` rules are
+   absent and the state record is purged.
+3. **Given** a running container, **When** the operator runs `hp rm`, **Then**
+   the command refuses and names `stop`, without changing any resource.
+4. **Given** a partially created container left by a failed `run`, **When** the
+   operator runs `hp rm`, **Then** any existing dataset, jail, address and rules
+   are removed and the state record is purged.
+5. **Given** an already removed container, **When** the operator runs `hp rm`
+   again, **Then** the command reports that it was not found, exits non-zero
+   and leaves state unchanged.
+
+---
+
+### 👤 User Story 5 — Publish a service port (Priority: P2)
+
+An operator starts a jail running an HTTP service and publishes container port
+80 on host port 8080. The service is reachable on the host port, and the mapping
+disappears when the container stops.
+
+**Why this priority**: a jail with no reachable service is of limited
+operational use, but the core lifecycle must exist first.
+
+**Independent Test**: run a container with `-p 8080:80`, fetch
+`http://127.0.0.1:8080/`, stop the container, and confirm the connection is
+refused.
+
+**Acceptance Scenarios**:
+
+1. **Given** a free host port, **When** the operator runs
+   `hp run -d -p 8080:80 <image>`, **Then** the service is reachable on the host
+   port within 5 seconds of the command returning.
+2. **Given** a running container with a published port, **When** the operator
+   runs `hp stop` or `hp rm`, **Then** the mapping is removed and the port is no
+   longer reachable.
+3. **Given** a host port already allocated to another container, **When** the
+   operator runs `hp run -p` with the same host port, **Then** the command fails
+   before creating any resource.
+4. **Given** a published port, **When** the active ruleset is inspected,
+   **Then** the rule appears only under the `harry-potter` anchor and the main
+   ruleset is unchanged.
+
+---
+
+### 👤 User Story 6 — Use the runtime mode that fits the workload (Priority: P2)
+
+An operator runs a one-shot command or a full service host. The chosen mode is
+recorded, and the container's state reflects how the process ended.
+
+**Why this priority**: the dual execution model is a stated product objective,
+but either mode alone still delivers a usable container.
+
+**Independent Test**: run a container in `entrypoint` mode with
+`/bin/sh -c 'exit 3'` and confirm the recorded exit code is 3; run one in `rc`
+mode and confirm `/etc/rc` starts services and `stop` shuts them down.
+
+**Acceptance Scenarios**:
+
+1. **Given** `--runtime entrypoint`, **When** the foreground process exits 3,
+   **Then** the jail stops, state records exit code 3 and `hp ps -a` shows an
+   exited status.
+2. **Given** `--runtime rc`, **When** the container starts, **Then** `/etc/rc`
+   boots the image's services and the jail remains running.
+3. **Given** a container in `rc` mode, **When** the operator runs `hp stop`,
+   **Then** services receive a clean shutdown before the jail is killed.
+4. **Given** any container, **When** its state is inspected, **Then** the
+   runtime mode and network mode are present.
+
+---
+
+### 👤 User Story 7 — Manage local images (Priority: P2)
+
+An operator lists the images available on the host and removes one that is no
+longer needed.
+
+**Why this priority**: image hygiene matters on a long-lived host, but the core
+lifecycle can work with a single image.
+
+**Independent Test**: pull one image, confirm `hp images` shows it, `rmi` it,
+and confirm both the dataset and the snapshot are gone.
+
+**Acceptance Scenarios**:
+
+1. **Given** a pulled image, **When** the operator runs `hp images`, **Then**
+   the identity, digest, size and age are shown.
+2. **Given** an image with no containers, **When** the operator runs `hp rmi`,
+   **Then** the image dataset and its snapshots are destroyed.
+3. **Given** an image referenced by any container, **When** the operator runs
+   `hp rmi`, **Then** the command refuses and names the referencing containers.
+
+---
+
+### 👤 User Story 8 — Trust state after a restart or crash (Priority: P2)
+
+An operator reboots the host or a CLI invocation is interrupted. The next
+command reports the real state of the host instead of stale records.
+
+**Why this priority**: durable state without reconciliation lies, which is worse
+than losing the history.
+
+**Independent Test**: start a container, remove its jail behind the CLI's back
+with `jail -r`, then run `hp ps` and confirm the container is not reported as
+running.
+
+**Acceptance Scenarios**:
+
+1. **Given** a container running when the CLI exits, **When** a new CLI
+   invocation runs `hp ps`, **Then** the container is still reported running.
+2. **Given** a jail removed outside the CLI, **When** the operator runs
+   `hp ps -a`, **Then** the container is reported stopped or in error, never
+   running.
+3. **Given** a record left in a creating state by a crash, **When** the
+   operator runs `hp ps -a`, **Then** the record is reported as partial and
+   `hp rm` can clean it up.
+4. **Given** a corrupt state file, **When** any command reads it, **Then** the
+   command fails with the file path and does not overwrite the file.
+
+---
+
+### ⚠️ Edge Cases
+
+- The host runs out of disk space during clone or extraction.
+- Two containers request the same name, address or host port simultaneously.
+- The address pool is exhausted or the requested address is outside the
+  configured subnet.
+- The `pf` anchor is reloaded externally and container rules disappear while
+  jails keep running.
+- The host reboots while containers are recorded as running.
+- The image's FreeBSD userland is newer than the host kernel.
+- `pull` is interrupted between download, extraction and snapshot creation.
+- The published checksum is missing from the mirror.
+- A container is removed while `stop` is waiting for its timeout.
+- Two CLI processes mutate state at the same time.
+- A `base.txz` entry attempts to escape the target dataset through an absolute
+  path or `..`.
+- The configured data directory is not writable, or another user can read it.
+
+## 📋 Requirements
+
+### ⚙️ Functional Requirements
+
+#### 🖥️ Host Initialisation
+
+- **FR-001**: `init` MUST resolve settings in the order command-line flag,
+  environment variable, configuration file, built-in default.
+- **FR-002**: `init` MUST validate, before any mutation, that the process runs
+  as root, ZFS is available, the data directory is writable, `pf` is enabled and
+  the `harry-potter` anchor is included.
+- **FR-003**: `init` MUST create the `images` and `containers` datasets beneath
+  the configured dataset root and MUST leave existing datasets and their
+  properties untouched.
+- **FR-004**: `init` MUST create or verify a dedicated loopback interface
+  carrying the configured address block, with defaults of `lo1` and
+  `10.0.0.0/24`; it MUST NOT attach jails to the host's LAN interface.
+- **FR-005**: `init` MUST refuse a configured address block that overlaps an
+  existing interface route, naming the conflicting route and making no change.
+- **FR-006**: `init` MUST NOT edit `/etc/pf.conf`. When the anchor is missing it
+  MUST print the exact lines to add, make no firewall change and exit non-zero.
+- **FR-007**: `init` MUST support `--dry-run`, reporting every intended change
+  without applying it.
+- **FR-008**: `init` MUST be idempotent: a second run on an initialised host
+  reports no changes and exits 0.
+- **FR-009**: `init` MUST refuse a dataset root equal to a pool root or
+  containing unrelated child datasets, unless the operator passes `--force`;
+  forcing MUST print a warning naming the affected datasets.
+
+#### 🖼️ Base Images
+
+- **FR-010**: `pull` MUST accept `freebsd:<release>`, map it to the configured
+  official mirror and the host architecture, and reject unsupported
+  `repository`, release or architecture values with an actionable error.
+- **FR-011**: `pull` MUST download `base.txz` over HTTPS with a bounded retry
+  policy, a timeout and resume where the server supports it.
+- **FR-012**: `pull` MUST verify the archive's SHA256 against the published
+  checksum before extraction. A missing checksum or a mismatch MUST abort the
+  command.
+- **FR-013**: `pull` MUST extract `base.txz` into a dedicated dataset, exclude
+  `devfs` entries, and preserve ownership, permissions, flags, hard links and
+  symbolic links.
+- **FR-014**: Extraction MUST reject absolute paths, `..` traversal and entries
+  that would escape the dataset root.
+- **FR-015**: On any failure after the dataset is created, `pull` MUST remove
+  the partial dataset and temporary files, and MUST NOT register an image.
+- **FR-016**: On success, `pull` MUST create a read-only `@base` snapshot and
+  register an image with `repository:tag`, digest, source URL, checksum, size,
+  architecture, release and creation time.
+- **FR-017**: Re-pulling the same identity with the same digest MUST be
+  idempotent. A different digest for an existing tag MUST be rejected while any
+  container references that image.
+- **FR-018**: `run` MUST refuse an image whose userland major version exceeds
+  the host kernel major version, using a comparison mechanism verified on the
+  pinned release.
+
+#### 📦 Container Lifecycle
+
+- **FR-019**: `run` MUST require a locally registered image and MUST name the
+  `pull` command when it is absent.
+- **FR-020**: `run` MUST create a writable clone of the image's `@base`
+  snapshot at `<dataset-root>/containers/<container-id>`.
+- **FR-021**: `run` MUST allocate an address from the configured pool, using
+  `--ip` when supplied. A requested address outside the subnet, already
+  allocated, or an exhausted pool MUST fail before cloning.
+- **FR-022**: `run` MUST allocate every requested host port before cloning and
+  MUST fail if any is already allocated.
+- **FR-023**: `run` MUST generate jail parameters for hostname, path,
+  `ip4.addr`, `allow.*`, `devfs` ruleset and the start command for the selected
+  runtime mode, passing each value as a separate argument.
+- **FR-024**: `run -d` MUST return only after the jail is running and the
+  container record is persisted, printing the container identifier.
+- **FR-025**: `run` without `-d` MUST attach standard input, output and error;
+  `-i` and `-t` MUST keep standard input open and allocate a pseudo-terminal.
+- **FR-026**: `run --rm` MUST remove the container automatically when it exits,
+  including when the process exits non-zero.
+- **FR-027**: A failure after cloning MUST roll back the clone, address and port
+  allocations, and MUST NOT leave a record in a running state.
+- **FR-028**: `ps` MUST list running containers with identifier, name, image, IP
+  address, published ports and status. `ps -a` MUST include stopped and failed
+  containers.
+- **FR-029**: `ps` MUST derive status from the host reconciled with state, never
+  from persisted state alone.
+- **FR-030**: `exec` MUST run the command through `jexec(8)`, forward standard
+  input, output and error, and propagate the command's exit code.
+- **FR-031**: `exec` MUST fail without starting a jail when the target is
+  stopped, absent or ambiguous.
+- **FR-032**: `stop` MUST send the configured stop signal (`SIGTERM` by
+  default), wait for the configured timeout (10 seconds by default), then kill
+  the jail if it is still running.
+- **FR-033**: `stop` MUST update state to stopped only after the host confirms
+  the jail is gone, and MUST be idempotent for an already stopped container.
+- **FR-034**: `rm` MUST refuse a running container and name `stop`, unless the
+  container record is already partial or failed.
+- **FR-035**: `rm` MUST unmount `devfs` and any `nullfs` mounts, destroy the
+  clone with bounded retries, release the address and ports, remove the
+  container's `pf` rules and purge the state record.
+- **FR-036**: `rm` MUST accept a name or identifier; an ambiguous reference MUST
+  fail without guessing.
+- **FR-037**: Commands accepting several containers MUST attempt each one,
+  report every failure and exit non-zero if any failed.
+
+#### 🔁 Runtime Modes
+
+- **FR-038**: Every container record MUST include the runtime mode
+  (`entrypoint` or `rc`) and the network mode (`loopback-alias` in Phase 1).
+- **FR-039**: `entrypoint` mode MUST run a single foreground process; when it
+  exits, the jail MUST stop and the exit code MUST be recorded.
+- **FR-040**: `rc` mode MUST boot `/etc/rc`; `stop` MUST give services a clean
+  shutdown before escalating to a kill.
+- **FR-041**: The default runtime mode MUST be `entrypoint`, with `rc` selected
+  explicitly on the command line.
+
+#### 🌐 Port Mapping
+
+- **FR-042**: `run -p` MUST accept
+  `[host_ip:]host_port:container_port[/protocol]`, where protocol is `tcp` or
+  `udp` and defaults to `tcp`; the flag MUST be repeatable.
+- **FR-043**: Port rules MUST be loaded only inside the `harry-potter` anchor
+  through `NetworkManager`; no command may run `pfctl -f`, `pfctl -F`, or edit
+  `/etc/pf.conf`.
+- **FR-044**: A published port MUST be reachable on the host and through the
+  configured external interface, and the mapping MUST be verified in E2E.
+- **FR-045**: `stop` and `rm` MUST remove the container's rules, and
+  reconciliation MUST prune rules for containers that no longer exist.
+- **FR-046**: Two containers MUST NOT hold the same host address and port for
+  the same protocol.
+
+#### 🗄️ Image Listing and Removal
+
+- **FR-047**: `images` MUST list identity, short digest, size and age for every
+  registered image.
+- **FR-048**: `rmi` MUST destroy an unreferenced image dataset and all of its
+  snapshots.
+- **FR-049**: `rmi` MUST refuse an image referenced by any container, naming the
+  referencing containers, and MUST report an unknown image as an error.
+
+#### 🧠 State, Identity and Reconciliation
+
+- **FR-050**: State MUST be stored as JSON under the configured data directory,
+  with file mode `0600`, directory mode `0700`, and atomic replacement through a
+  temporary file, `fsync` and rename.
+- **FR-051**: Every state file MUST carry a schema version. A newer version MUST
+  cause a refusal with an upgrade message; a corrupt file MUST cause a failure
+  naming the path without being overwritten.
+- **FR-052**: State MUST record containers, images, address allocations, port
+  allocations and an append-only event log with timestamp, action, subject and
+  outcome.
+- **FR-053**: Images MUST be identified by `repository:tag` plus digest and
+  source. The dataset name MUST be derived from that identity and MUST NOT be
+  the primary key.
+- **FR-054**: The dataset-name escaping scheme MUST be reversible and
+  collision-free for supported repository, tag and digest values, and MUST be
+  covered by round-trip tests.
+- **FR-055**: Every command that reads state MUST reconcile it with `jls` and
+  `zfs list` before reporting or acting.
+- **FR-056**: Reconciliation MUST mark a container whose jail and dataset are
+  both absent as stopped or error, MUST never report it as running, and MUST
+  report partially created records.
+- **FR-057**: Reconciliation MUST record corrections in the event log rather
+  than deleting records silently.
+- **FR-058**: Commands that mutate state MUST hold an exclusive lock; a
+  concurrent invocation MUST fail with a clear message rather than interleave
+  writes.
+- **FR-059**: Addresses and host ports MUST be released only after the resource
+  that held them is gone, and MUST NOT be reallocated while still recorded as
+  allocated.
+
+#### 🛡️ Cross-Cutting Safety
+
+- **FR-060**: Every host command MUST execute through the `CommandRunner` seam
+  with separate arguments. No business logic may invoke `os/exec`, a shell or a
+  command string assembled by interpolation.
+- **FR-061**: Every mutating command MUST fail early with an actionable message
+  when the process is not privileged.
+- **FR-062**: Output, event log and errors MUST NOT contain environment
+  variable values, image contents or host-specific secrets.
+- **FR-063**: The binary MUST run on a base FreeBSD installation with no
+  interpreted runtime and MUST cross-compile for `freebsd/amd64` and
+  `freebsd/arm64`.
+- **FR-064**: Every package, including adapters, MUST reach 100% statement
+  coverage, excluding only `main.go`, generated code and the `osExecRunner`
+  wrapper.
+- **FR-065**: Adapter tests MUST replay golden fixtures under `testdata/`
+  stamped with the FreeBSD version and the command that produced them; fixtures
+  MUST be refreshed only in a reviewed change.
+- **FR-066**: E2E tests MUST run on a real FreeBSD host against a dedicated
+  file-backed pool and a test anchor, MUST inject at least one failure per
+  lifecycle stage and MUST verify teardown leaves no residue.
+
+### 🗂️ Key Entities
+
+| Entity | Represents | Key attributes | Identity |
+| :--- | :--- | :--- | :--- |
+| **Image** | An official FreeBSD base image | repository, tag, digest, source URL, checksum, size, architecture, release, snapshot, created time | `repository:tag` plus digest |
+| **Container** | A running or stopped jail created from an image | identifier, name, image reference, dataset, address, ports, runtime mode, network mode, state, exit code, created and started times | Opaque identifier, unique name |
+| **Address allocation** | A host loopback address assigned to a container | address, container, state | Address within the configured block |
+| **Port allocation** | A host port mapped to a container port | host address, host port, container port, protocol, container | Host address, port and protocol |
+| **Event** | An append-only record of a state change | timestamp, action, subject, outcome | Monotonic position in the log |
+| **State file** | A versioned JSON document | schema version, entity records | Path plus schema version |
+
+### 🧱 Design Constraints
+
+- **Dataset layout** — beneath the configured root: `images/<encoded-image>` with
+  `@base`, and `containers/<container-id>` as writable clones. The exact
+  encoding is fixed by FR-054 and the plan.
+- **Execution model** — a direct, root-privileged CLI with no daemon; every
+  command queries the host and persists through `StateStore`.
+- **Adapters** — `ZFSManager`, `JailManager`, `NetworkManager` and `StateStore`
+  depend on `CommandRunner`; no adapter owns business rules.
+- **Configuration** — `data_dir`, `zfs.dataset`, `templates.mirror`,
+  `templates.dir`, `network.interface` and `network.subnet`. The current
+  `network.default_interface` default of `em0` conflicts with the dedicated
+  loopback requirement and is resolved in the plan.
+- **Command surface** — `hp init`, `hp pull`, `hp run`, `hp ps`, `hp exec`,
+  `hp stop`, `hp rm`, `hp images` and `hp rmi`, plus their management-group
+  equivalents where the command tree already defines them. `init` is a new
+  root command.
+- **Runtime mode flag** — `--runtime entrypoint|rc` is proposed; the final flag
+  name is recorded in **❓ Open Decisions**.
+- **Phase 1 limitation** — stopped containers cannot be restarted until `start`
+  arrives in Phase 3; `run` is the only way to start one.
+
+## 🎯 Success Criteria
+
+### 📊 Measurable Outcomes
+
+- **SC-001**: On a clean pinned FreeBSD host, the sequence `init`, `pull`,
+  `run -d`, `ps`, `exec`, `stop`, `rm` completes with exit status 0 and requires
+  no manual dataset, interface or `pf` command.
+- **SC-002**: After `rm` or a failed lifecycle stage, `zfs list`, `jls`,
+  `ifconfig` and `pfctl -a harry-potter -sr` show no dataset, jail, address or
+  rule belonging to the container.
+- **SC-003**: State survives a CLI restart; a jail removed outside the CLI is
+  reported stopped or in error on the next command, never running.
+- **SC-004**: A service published with `-p` is reachable on the host port within
+  5 seconds of `run` returning and refused within 5 seconds of `stop` or `rm`.
+- **SC-005**: `init` and a repeated `pull` of the same digest are idempotent:
+  the second invocation changes nothing and exits 0.
+- **SC-006**: CI reports 100% statement coverage for every non-excluded package
+  and a green FreeBSD E2E job.
+- **SC-007**: Failure injection at clone, start, exec, stop and destroy leaves no
+  orphaned dataset, jail, address or rule in every case.
+- **SC-008**: The binary cross-compiles for `freebsd/amd64` and `freebsd/arm64`
+  and runs on a base installation without Python, Perl or third-party packages.
+
+## 🧯 Failure Modes and Required Handling
+
+| Scenario | Required behaviour |
+| :--- | :--- |
+| `pf` disabled or anchor absent | `init` fails with the exact configuration lines, changes nothing. |
+| Address block overlaps an existing route | `init` refuses before mutation and names the route. |
+| ZFS unavailable or root dataset missing | `init` fails before mutation with the failing check. |
+| Checksum missing or mismatched | `pull` aborts, removes temporary files, registers nothing. |
+| Mirror unavailable after retries | `pull` fails, leaves no partial dataset or image record. |
+| Extraction interrupted | `pull` removes the partial dataset; reconciliation reports any residue. |
+| Image release newer than the kernel | `run` refuses before cloning. |
+| Name, address or port already allocated | `run` fails before cloning, with the conflicting owner named. |
+| Jail start fails after clone | `run` destroys the clone, releases address and ports, records nothing running. |
+| `exec` against a stopped container | Fails with a clear error and starts nothing. |
+| `stop` exceeds its timeout | Escalates to kill, records the forced stop and reports it. |
+| Dataset busy during `rm` | Unmounts `devfs` and `nullfs`, retries with bounded backoff, reports failure if still busy. |
+| Crash between clone, start and state write | Next command reconciles, marks the record partial, and `rm` cleans it. |
+| State file corrupt or newer schema | Command fails naming the path or version, never overwrites. |
+| Concurrent CLI invocations | Second invocation fails on the lock with a clear message. |
+| Host reboot | Reconciliation marks containers stopped; nothing auto-starts in Phase 1. |
+
+## 📌 Assumptions
+
+- The host is a supported FreeBSD release with ZFS and `pf` enabled; the exact
+  pinned release is an open decision.
+- The operator runs the CLI as root and does not install it setuid or setgid.
+- The operator has included `anchor "harry-potter/*"` in the active `pf`
+  configuration once; harry-potter never edits it.
+- The default address block can be changed when it overlaps the host's LAN; no
+  jail is attached to the LAN interface in Phase 1.
+- Only official FreeBSD `base.txz` archives are pulled; there is no registry.
+- The host architecture is `amd64` or `arm64`; cross-architecture images are not
+  supported.
+- One host, no clustering, no daemon and no concurrent orchestration.
+- Container names are unique on the host and follow the documented naming rule
+  fixed in the plan.
+- Phase 1 jails share the host network stack and are not isolated at layer 3.
+- Volumes, resource limits and structured output are unavailable until later
+  phases.
+
+## ❓ Open Decisions
+
+| ID | Decision | Proposed default | Why it matters |
+| :--- | :--- | :--- | :--- |
+| **OD-1** | Pinned FreeBSD release and supported range | `14.4-RELEASE` until verified | Fixtures, version checks and the support statement depend on it. |
+| **OD-2** | Kernel-versus-userland comparison mechanism | Verify `freebsd-version` and `uname` behaviour on the pinned release | BRD requires the check but forbids assuming a flag. |
+| **OD-3** | Reversible dataset-name escaping scheme | Define in the plan with round-trip tests | Determines dataset names and collision safety. |
+| **OD-4** | FreeBSD CI runner or provider for E2E | Self-hosted runner on the test host, or `vmactions` | Required by the BRD from Phase 1. |
+| **OD-5** | Loopback interface and subnet defaults | `lo1` with `10.0.0.0/24`, replacing `network.default_interface: em0` | The current sample configuration conflicts with the design and the LAN may already use the block. |
+| **OD-6** | Runtime-mode flag name | `--runtime entrypoint|rc` | Avoids colliding with Docker's `--init` meaning. |
+| **OD-7** | Container identifier format | 12 lowercase hexadecimal characters | Affects URLs, dataset names and output stability. |
+| **OD-8** | Port-redirect interface and reachability scope | Redirect on the configured external interface, reachable from host and LAN | Determines the `pf` rules and the E2E assertion. |
+| **OD-9** | `rm` behaviour for a running container | Refuse and require `stop` | Phase 1 has no `kill` or `-f` surface. |
+| **OD-10** | State schema version and file split | Version 1, one file per entity kind plus event log | Sets the migration contract for later phases. |
+
+## 🔗 Traceability
+
+| BRD requirement | Specification coverage |
+| :--- | :--- |
+| FR-01 Host initialisation | US-1; FR-001 to FR-009 |
+| FR-02 Base image acquisition | US-2, US-7; FR-010 to FR-018 |
+| FR-03 Container lifecycle | US-2, US-3, US-4; FR-019 to FR-037 |
+| FR-04 Dual runtime modes | US-6; FR-038 to FR-041 |
+| FR-05 Port mapping | US-5; FR-042 to FR-046 |
+| FR-06 State inspection | US-3; FR-028 to FR-031 |
+| FR-07 Clean teardown | US-4; FR-032 to FR-037, FR-045, FR-059 |
+| FR-08 Image listing and removal | US-7; FR-047 to FR-049 |
+| FR-09 State persistence and reconciliation | US-8; FR-050 to FR-059 |
+| FR-10 Image identity model | US-2, US-8; FR-016, FR-053, FR-054 |
+
+## 📚 References
+
+- [BRD.md](../../BRD.md) — phased requirements baseline.
+- [ARCHITECTURE.md](../../ARCHITECTURE.md) — planned layering and testing
+  strategy.
+- [SECURITY.md](../../SECURITY.md) — privilege and isolation policy.
+- [DEVELOPMENT.md](../../DEVELOPMENT.md) — checks, coverage and fixtures.
