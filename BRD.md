@@ -103,7 +103,7 @@ later phases are indicative and each requires its own reviewed specification.
 
 | ID | Requirement | Description |
 | :--- | :--- | :--- |
-| **FR-11** | **Jailfile parser** | The system must parse a `Jailfile` supporting `FROM`, `RUN`, `COPY`, `ENV`, `EXPOSE`, `ENTRYPOINT` and `CMD`, validating syntax before any execution begins. Parse errors must identify the line and the reason. |
+| **FR-11** | **Jailfile scaffolder and parser** | `init` must write a commented starter `Jailfile` in the current directory, refuse to overwrite an existing file unless forced, and explain the next step. The system must parse a `Jailfile` supporting `FROM`, `RUN`, `COPY`, `ENV`, `EXPOSE`, `ENTRYPOINT` and `CMD`, validating syntax before any execution begins. Parse errors must identify the line and the reason. |
 | **FR-12** | **Layer caching** | During `build`, the engine must compute a SHA256 hash of the parent layer identity, the instruction and the contents of copied files. If a matching cached layer exists, the step must be skipped and reused; otherwise a working clone must be created, the step applied, a layer snapshot taken and the working clone destroyed. Failed steps must not leave orphaned clones or snapshots. |
 | **FR-13** | **Image tagging and history** | `build -t`, `tag` and `history` must record and display the layer chain, so that an image's provenance and cache reuse are inspectable. |
 
