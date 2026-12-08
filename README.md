@@ -5,9 +5,9 @@
 > **Status:** the repository is a CLI scaffold. Jail, image, network, volume,
 > system, and registry operations are not implemented yet and currently return a
 > not-implemented error. The examples below describe the intended interface, not
-> working operations. [BRD.md](./BRD.md) records the phased plan; Phase 1 (MVP
-> core) covers `setup`, `pull`, `run`, `ps`, `exec`, `stop`, `rm`, `images` and
-> `rmi`.
+> working operations. [BRD.md](./BRD.md) records the phased plan; Phase 1
+> (MVP core) covers `host-setup`, `pull`, `run`, `ps`, `exec`, `stop`, `rm`,
+> `images` and `rmi`.
 
 ## ✨ Intended Features
 
@@ -42,7 +42,7 @@ policy for the current scaffold.
 
 | Phase | Focus | Status |
 | --- | --- | --- |
-| **1 — MVP core** | `setup`, base image `pull`, `run`/`ps`/`exec`/`stop`/`rm`, `images`/`rmi`, dual runtime modes, `pf` port mapping, durable state. | Planned |
+| **1 — MVP core** | `host-setup`, base image `pull`, `run`/`ps`/`exec`/`stop`/`rm`, `images`/`rmi`, dual runtime modes, `pf` port mapping, durable state. | Planned |
 | **2 — Builds** | `init` Jailfile scaffolding, `Jailfile` parsing and content-addressable ZFS layer caching. | Planned |
 | **3 — Operational parity** | Remaining jail commands, logs, statistics, events, structured output, volumes, `rctl` limits, system inspection. | Planned |
 | **4 — Virtual networking** | `epair(4)`/`bridge(4)` networks and VNET jails. | Planned |
@@ -82,7 +82,7 @@ jails or images.
 
 ```sh
 # Prepare the host: datasets, loopback interface, pf anchor (Phase 1)
-hp setup
+hp host-setup
 
 # Pull a base image
 hp pull freebsd:14.5-RELEASE
@@ -116,17 +116,17 @@ hp init
 hp system df
 ```
 
-Phase 1 covers `setup`, `pull`, `run`, `ps`, `exec`, `stop`, `rm`, `images` and
-`rmi`. The remaining commands are scheduled in later phases; see
+Phase 1 covers `host-setup`, `pull`, `run`, `ps`, `exec`, `stop`, `rm`,
+`images` and `rmi`. The remaining commands are scheduled in later phases; see
 [BRD.md](./BRD.md).
 
 ## 🛠️ Management commands
 
-This section describes the full target interface. `hp setup` prepares the host
-and must run first. Phase 1 implements `setup`, `pull`, `run`, `ls`/`ps`,
-`exec`, `stop`, `rm`, `images` and `rmi`; the other commands follow in later
-phases as described in [BRD.md](./BRD.md). `hp init` scaffolds a Jailfile and
-arrives with the Phase 2 build work.
+This section describes the full target interface. `hp host-setup` prepares the
+host and must run first. Phase 1 implements `host-setup`, `pull`, `run`,
+`ls`/`ps`, `exec`, `stop`, `rm`, `images` and `rmi`; the other commands follow
+in later phases as described in [BRD.md](./BRD.md). `hp init` scaffolds a
+Jailfile and arrives with the Phase 2 build work.
 
 ### 🔒 `jail` — manage jails
 
@@ -228,6 +228,10 @@ hp stop        hp tag         hp top         hp unpause
 hp update      hp wait        hp build
 ```
 
+`hp potions` and `hp rmp` are documented synonyms for `hp images` and
+`hp rmi`. They are reserved for the Harry Potter theme and are not
+implemented yet.
+
 ## 📄 Jailfile
 
 The planned `Jailfile` would define the steps to build a jail image, analogous
@@ -251,10 +255,10 @@ ENTRYPOINT ["/usr/local/sbin/nginx"]
 CMD ["-g", "daemon off;"]
 ```
 
-Jails support two runtime modes: `run-control` (`rc`), which boots `/etc/rc`
-for full userland services, and `entry-point` (`ep`), which runs a single
-foreground process and stops the jail when that process exits. `entry-point`
-is the default.
+Jails support two runtime modes: `run-control` (`rc`, `run-commands`), which
+boots `/etc/rc` for full userland services, and `entry-point` (`ep`), which
+runs a single foreground process and stops the jail when that process exits.
+`entry-point` is the default.
 
 ## 🔧 Configuration
 
@@ -270,7 +274,7 @@ log_dir: /var/log/harry-potter
 zfs:
   enabled: true
   pool: zroot
-  dataset: zroot/harry-potter
+  dataset: zroot/azkaban
 
 network:
   # Dedicated loopback for jail addressing.

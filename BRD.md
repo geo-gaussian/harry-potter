@@ -29,7 +29,7 @@ migration path, so that the simplification is reversible rather than silent.
 `potter` aliases. The earlier working title `jailctl` is dropped. Identifiers
 use the project name or the configured paths: `/var/db/harry-potter` for state,
 `harry-potter/*` for the `pf` anchor, and the configured dataset root
-(`zroot/harry-potter` by default) for storage.
+(`zroot/azkaban` by default) for storage.
 
 ## 🎯 Intended Outcome
 
@@ -76,7 +76,7 @@ later phases are indicative and each requires its own reviewed specification.
 
 | Phase | Outcome | Exit criteria |
 | :--- | :--- | :--- |
-| **Phase 1 — MVP core** | `setup`, base image `pull`, `run`/`ps`/`exec`/`stop`/`rm`, `images`/`rmi`, dual runtime modes, `pf` port mapping, durable state. | A jail can be pulled, run, inspected, executed into and removed on a clean FreeBSD host; state survives restart. |
+| **Phase 1 — MVP core** | `host-setup`, base image `pull`, `run`/`ps`/`exec`/`stop`/`rm`, `images`/`rmi`, dual runtime modes, `pf` port mapping, durable state. | A jail can be pulled, run, inspected, executed into and removed on a clean FreeBSD host; state survives restart. |
 | **Phase 2 — Builds** | `init` Jailfile scaffolding, `Jailfile` parsing and content-addressable ZFS layer caching. | An unchanged `Jailfile` rebuild reuses every layer; a changed `COPY` invalidates only the affected layers. |
 | **Phase 3 — Operational parity** | Remaining jail lifecycle commands, logs, statistics, events, structured output, volumes, `rctl` limits, system inspection and pruning. | The README command surface is implemented or explicitly deferred. |
 | **Phase 4 — Virtual networking** | `epair(4)`/`bridge(4)` virtual networks and VNET jails, replacing Phase 1 address aliasing. | Jails have their own network stack; `pf` mapping still works. |
@@ -88,10 +88,10 @@ later phases are indicative and each requires its own reviewed specification.
 
 | ID | Requirement | Description |
 | :--- | :--- | :--- |
-| **FR-01** | **Host initialisation** | `setup` must create the dataset hierarchy beneath the configured dataset root, create and verify the loopback interface used for jail addressing, and verify that the `harry-potter` `pf` anchor is included in the active ruleset. It must be idempotent, must not edit `/etc/pf.conf` directly, and must report what it would change before changing it. |
+| **FR-01** | **Host initialisation** | `host-setup` must create the dataset hierarchy beneath the configured dataset root, create and verify the loopback interface used for jail addressing, and verify that the `harry-potter` `pf` anchor is included in the active ruleset. It must be idempotent, must not edit `/etc/pf.conf` directly, and must report what it would change before changing it. |
 | **FR-02** | **Base image acquisition** | `pull` must download an official FreeBSD release archive (`base.txz`), verify its SHA256 checksum, extract it into a dataset, and create a read-only `@base` snapshot. Images must be registered with a `repository:tag` identity, a digest and a source, not only a dataset name. |
 | **FR-03** | **Jail lifecycle** | `run` must create a writable ZFS clone of the image snapshot, start the jail, and support detached (`-d`) and interactive (`-it`) execution. `ps` must list jails, `exec` must run commands inside a running jail through `jexec(8)`, `stop` must halt a jail cleanly, and `rm` must remove it. |
-| **FR-04** | **Dual runtime modes** | Jails must support `run-control` (`rc`) mode (booting `/etc/rc`) and `entry-point` (`ep`) mode (executing a single foreground process and stopping the jail when it exits). The selected mode must be recorded in jail state. |
+| **FR-04** | **Dual runtime modes** | Jails must support `run-control` (`rc`, `run-commands`) mode (booting `/etc/rc`) and `entry-point` (`ep`) mode (executing a single foreground process and stopping the jail when it exits). The selected mode must be recorded in jail state. |
 | **FR-05** | **Port mapping** | `-p <host_port>:<jail_port>` must inject a `rdr` rule into the `harry-potter` `pf` anchor and remove it automatically on `stop` or `rm`. Rules must never be written outside the anchor. |
 | **FR-06** | **State inspection** | `ps` must display jail identifier, name, image, IP address, mapped ports and status, and `-a` must include stopped jails. Output must be derived from persisted state reconciled against the host, not from persisted state alone. |
 | **FR-07** | **Clean teardown** | `rm` must destroy the cloned dataset, release the allocated address, purge associated metadata and remove the jail's `pf` rules. Teardown must tolerate partially created jails and busy datasets through bounded retries. |
@@ -233,11 +233,11 @@ These are recorded so that they are not mistaken for defects or final design:
 ### 🗂️ ZFS Dataset Layout
 
 The dataset root comes from configuration (`zfs.dataset`, default
-`zroot/harry-potter`):
+`zroot/azkaban`):
 
 ```text
 <dataset>/
-├── images/
+├── potions/
 │   ├── freebsd-14.5-release@base      # Base OS snapshot
 │   └── <encoded-image>@layer-<hash>   # Cached build layers
 └── jails/
@@ -313,7 +313,7 @@ over 14 weeks with a final buffer week.
 | Week | Dates | Scope |
 | :--- | :--- | :--- |
 | 1 | 7–13 Dec 2026 | Safety setup, `CommandRunner`, interfaces, CI coverage gate, state skeleton, Phase 1 spec |
-| 2 | 14–20 Dec | `setup` and the ZFS adapter |
+| 2 | 14–20 Dec | `host-setup` and the ZFS adapter |
 | 3 | 21–27 Dec | `pull`: download, checksum, extraction |
 | 4 | 28 Dec–3 Jan | Image identity, escaping, state store, reconciliation |
 | 5 | 4–10 Jan 2027 | Jail adapter, `run`, `ps` |

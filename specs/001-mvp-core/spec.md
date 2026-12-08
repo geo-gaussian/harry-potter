@@ -24,10 +24,11 @@ listed under **❓ Decisions** rather than assumed.
 
 **In scope** — BRD FR-01 to FR-10:
 
-- `setup` host preparation;
+- `host-setup` host preparation;
 - `pull` of official FreeBSD base images;
 - `run`, `ps`, `exec`, `stop` and `rm`;
-- dual runtime modes (`entry-point`/`ep` and `run-control`/`rc`);
+- dual runtime modes (`entry-point`/`ep` and
+  `run-control`/`rc`/`run-commands`);
 - `pf` port mapping inside the `harry-potter` anchor;
 - `images` and `rmi`;
 - durable JSON state, image identity and reconciliation.
@@ -54,14 +55,15 @@ listed under **❓ Decisions** rather than assumed.
 
 The specification uses *jail* as the default noun and *container* only where
 the Docker comparison is the point. The configured dataset root is
-`zroot/harry-potter`, with `images/` and `jails/<jail-id>` beneath it, so the
+`zroot/azkaban`, with `potions/` and `jails/<jail-id>` beneath it, so the
 layout does not repeat the `jails` noun.
 
 ## 🎭 User Scenarios and Testing
 
 ### 👤 User Story 1 — Prepare a host safely (Priority: P1)
 
-An operator installs harry-potter on a fresh FreeBSD host and runs `hp setup`.
+An operator installs harry-potter on a fresh FreeBSD host and runs
+`hp host-setup`.
 The command reports the datasets, loopback address and `pf` anchor it intends to
 use, verifies prerequisites, and creates only what is missing. Re-running it
 changes nothing.
@@ -69,25 +71,25 @@ changes nothing.
 **Why this priority**: every other command depends on the dataset root, address
 pool and `pf` anchor being valid.
 
-**Independent Test**: on a clean host, run `setup`, capture `zfs list`,
-`ifconfig` and `pfctl -sA`, then run `setup` again and confirm the second run
-reports no changes and exits 0.
+**Independent Test**: on a clean host, run `host-setup`, capture `zfs list`,
+`ifconfig` and `pfctl -sA`, then run `host-setup` again and confirm the second
+run reports no changes and exits 0.
 
 **Acceptance Scenarios**:
 
 1. **Given** a host without the dataset hierarchy, **When** the operator runs
-   `hp setup`, **Then** the `images` and `jails` datasets exist under the
+   `hp host-setup`, **Then** the `potions` and `jails` datasets exist under the
    configured root and the command exits 0.
-2. **Given** an initialised host, **When** the operator runs `hp setup` again,
-   **Then** no ZFS, interface or firewall change is made and the command exits
-   0.
+2. **Given** an initialised host, **When** the operator runs `hp host-setup`
+   again, **Then** no ZFS, interface or firewall change is made and the command
+   exits 0.
 3. **Given** `pf` is disabled or the anchor is not included, **When** the
-   operator runs `hp setup`, **Then** the command explains how to include the
-   anchor, makes no firewall change and exits non-zero.
+   operator runs `hp host-setup`, **Then** the command explains how to include
+   the anchor, makes no firewall change and exits non-zero.
 4. **Given** the configured address block overlaps an existing interface
-   route, **When** the operator runs `hp setup`, **Then** the command refuses
-   with an actionable error and changes nothing.
-5. **Given** `--dry-run`, **When** the operator runs `hp setup --dry-run`,
+   route, **When** the operator runs `hp host-setup`, **Then** the command
+   refuses with an actionable error and changes nothing.
+5. **Given** `--dry-run`, **When** the operator runs `hp host-setup --dry-run`,
    **Then** every intended change is reported and the host is not modified.
 
 ---
@@ -317,27 +319,28 @@ running.
 
 #### 🖥️ Host Initialisation
 
-- **FR-001**: `setup` MUST resolve settings in the order command-line flag,
+- **FR-001**: `host-setup` MUST resolve settings in the order command-line flag,
   environment variable, configuration file, built-in default.
-- **FR-002**: `setup` MUST validate, before any mutation, that the process runs
-  as root, ZFS is available, the data directory is writable, `pf` is enabled and
-  the `harry-potter` anchor is included.
-- **FR-003**: `setup` MUST create the `images` and `jails` datasets beneath the
-  configured dataset root and MUST leave existing datasets and their
-  properties untouched.
-- **FR-004**: `setup` MUST create or verify a dedicated loopback interface
+- **FR-002**: `host-setup` MUST validate, before any mutation, that the process
+  runs as root, ZFS is available, the data directory is writable, `pf` is
+  enabled and the `harry-potter` anchor is included.
+- **FR-003**: `host-setup` MUST create the `potions` and `jails` datasets
+  beneath the configured dataset root and MUST leave existing datasets and
+  their properties untouched.
+- **FR-004**: `host-setup` MUST create or verify a dedicated loopback interface
   carrying the configured address block, with defaults of `lo1` and
   `10.0.0.0/24`; it MUST NOT attach jails to the host's LAN interface.
-- **FR-005**: `setup` MUST refuse a configured address block that overlaps an
-  existing interface route, naming the conflicting route and making no change.
-- **FR-006**: `setup` MUST NOT edit `/etc/pf.conf`. When the anchor is missing
-  it MUST print the exact lines to add, make no firewall change and exit
-  non-zero.
-- **FR-007**: `setup` MUST support `--dry-run`, reporting every intended change
-  without applying it.
-- **FR-008**: `setup` MUST be idempotent: a second run on an initialised host
-  reports no changes and exits 0.
-- **FR-009**: `setup` MUST refuse a dataset root equal to a pool root or
+- **FR-005**: `host-setup` MUST refuse a configured address block that overlaps
+  an existing interface route, naming the conflicting route and making no
+  change.
+- **FR-006**: `host-setup` MUST NOT edit `/etc/pf.conf`. When the anchor is
+  missing it MUST print the exact lines to add, make no firewall change and
+  exit non-zero.
+- **FR-007**: `host-setup` MUST support `--dry-run`, reporting every intended
+  change without applying it.
+- **FR-008**: `host-setup` MUST be idempotent: a second run on an initialised
+  host reports no changes and exits 0.
+- **FR-009**: `host-setup` MUST refuse a dataset root equal to a pool root or
   containing unrelated child datasets, unless the operator passes `--force`;
   forcing MUST print a warning naming the affected datasets.
 
@@ -425,8 +428,8 @@ running.
   a clean shutdown before escalating to a kill.
 - **FR-041**: The default runtime mode MUST be `entry-point`; `run-control` is
   selected explicitly on the command line. The flag accepts `ep` and
-  `entry-point` as synonyms for `entry-point`, and `rc` and `run-control` as
-  synonyms for `run-control`.
+  `entry-point` as synonyms for `entry-point`, and `rc`, `run-control` and
+  `run-commands` as synonyms for `run-control`.
 
 #### 🌐 Port Mapping
 
@@ -521,29 +524,32 @@ running.
 
 ### 🧱 Design Constraints
 
-- **Dataset layout** — the configured root is `zroot/harry-potter`, with
-  `images/<encoded-image>` and `@base`, and a writable `jails/<jail-id>` clone
+- **Dataset layout** — the configured root is `zroot/azkaban`, with
+  `potions/<encoded-image>` and `@base`, and a writable `jails/<jail-id>` clone
   per jail. The exact encoding is fixed by FR-054.
 - **Execution model** — a direct, root-privileged CLI with no daemon; every
   command queries the host and persists through `StateStore`.
 - **Adapters** — `ZFSManager`, `JailManager`, `NetworkManager` and `StateStore`
   depend on `CommandRunner`; no adapter owns business rules.
 - **Configuration** — `data_dir`, `zfs.dataset` (default
-  `zroot/harry-potter`), `templates.mirror`, `templates.dir`, and the network
+  `zroot/azkaban`), `templates.mirror`, `templates.dir`, and the network
   settings. The plan splits the current `network.default_interface` and
   `default_subnet` pair (`em0` and `10.0.0.0/24`) into the dedicated jail
   loopback (`lo1`, `10.0.0.0/24`) and a separate external interface used for
   `pf` redirects, so the external NIC is never used for jail addressing.
-- **Command surface** — `hp setup`, `hp pull`, `hp run`, `hp ps`, `hp exec`,
-  `hp stop`, `hp rm`, `hp images` and `hp rmi`, plus their management-group
-  equivalents where the command tree already defines them. `hp setup` is
-  documented in the README and BRD but is not registered in `command/` yet;
-  Phase 1 adds it as a root command. `hp init` is reserved for the Phase 2
-  Jailfile scaffolder, mirroring `docker init`, and is out of Phase 1 scope.
-- **Runtime mode flag** — `--runtime ep|entry-point|rc|run-control`; `ep` and
-  `entry-point` are synonyms, `rc` and `run-control` are synonyms, and
-  `entry-point` is the default (FR-041). Docker's `--init` injects a tiny PID 1
-  reaper and is not the same control.
+- **Command surface** — `hp host-setup`, `hp pull`, `hp run`, `hp ps`,
+  `hp exec`, `hp stop`, `hp rm`, `hp images` and `hp rmi`, plus their
+  management-group equivalents where the command tree already defines them.
+  `hp host-setup` is documented in the README and BRD but is not registered in
+  `command/` yet; Phase 1 adds it as a root command. `hp init` is reserved for
+  the Phase 2 Jailfile scaffolder, mirroring `docker init`, and is out of
+  Phase 1 scope. `hp potions` and `hp rmp` are documented synonyms for
+  `hp images` and `hp rmi`; they are not implemented in Phase 1.
+- **Runtime mode flag** —
+  `--runtime ep|entry-point|rc|run-control|run-commands`; `ep` and
+  `entry-point` are synonyms, `rc`, `run-control` and `run-commands` are
+  synonyms, and `entry-point` is the default (FR-041). Docker's `--init`
+  injects a tiny PID 1 reaper and is not the same control.
 - **State format** — state is JSON: machine-written, strict, serialised with the
   standard library and deterministic for atomic writes, schema versions and
   tests. YAML remains the user-facing configuration format. A YAML export can
@@ -555,7 +561,7 @@ running.
 
 ### 📊 Measurable Outcomes
 
-- **SC-001**: On a clean pinned FreeBSD host, the sequence `setup`, `pull`,
+- **SC-001**: On a clean pinned FreeBSD host, the sequence `host-setup`, `pull`,
   `run -d`, `ps`, `exec`, `stop`, `rm` completes with exit status 0 and requires
   no manual dataset, interface or `pf` command.
 - **SC-002**: After `rm` or a failed lifecycle stage, `zfs list`, `jls`,
@@ -565,8 +571,8 @@ running.
   reported stopped or in error on the next command, never running.
 - **SC-004**: A service published with `-p` is reachable on the host port within
   5 seconds of `run` returning and refused within 5 seconds of `stop` or `rm`.
-- **SC-005**: `setup` and a repeated `pull` of the same digest are idempotent:
-  the second invocation changes nothing and exits 0.
+- **SC-005**: `host-setup` and a repeated `pull` of the same digest are
+  idempotent: the second invocation changes nothing and exits 0.
 - **SC-006**: CI reports 100% statement coverage for every non-excluded package
   and a green FreeBSD E2E job.
 - **SC-007**: Failure injection at clone, start, exec, stop and destroy leaves
@@ -578,9 +584,9 @@ running.
 
 | Scenario | Required behaviour |
 | :--- | :--- |
-| `pf` disabled or anchor absent | `setup` fails with the exact configuration lines, changes nothing. |
-| Address block overlaps an existing route | `setup` refuses before mutation and names the route. |
-| ZFS unavailable or root dataset missing | `setup` fails before mutation with the failing check. |
+| `pf` disabled or anchor absent | `host-setup` fails with the exact configuration lines, changes nothing. |
+| Address block overlaps an existing route | `host-setup` refuses before mutation and names the route. |
+| ZFS unavailable or root dataset missing | `host-setup` fails before mutation with the failing check. |
 | Checksum missing or mismatched | `pull` aborts, removes temporary files, registers nothing. |
 | Mirror unavailable after retries | `pull` fails, leaves no partial dataset or image record. |
 | Extraction interrupted | `pull` removes the partial dataset; reconciliation reports any residue. |
@@ -607,7 +613,7 @@ running.
 - The operator runs the CLI as root and does not install it setuid or setgid.
 - The operator has included `anchor "harry-potter/*"` in the active `pf`
   configuration once; harry-potter never edits it.
-- The dataset root defaults to `zroot/harry-potter`, with `images/` and
+- The dataset root defaults to `zroot/azkaban`, with `potions/` and
   `jails/` beneath it.
 - The default address block can be changed when it overlaps the host's LAN; no
   jail is attached to the LAN interface in Phase 1.
@@ -658,7 +664,7 @@ plan or before the affected issue starts.
 | **OD-3** | Reversible dataset-name escaping scheme | Open | Define in the plan with round-trip tests | Determines dataset names and collision safety. |
 | **OD-4** | FreeBSD CI runner and E2E environment | **Resolved** | `vmactions/freebsd-vm@v1` on `ubuntu-latest` with `release: 14.5` runs amd64 E2E per pull request and aarch64 build/smoke under emulation; a bhyve guest on the pinned 14.5 host provides isolated E2E; one direct host run per phase exit; Graviton or an Apple Silicon VM covers native arm64 | `vmactions` gives reproducible per-PR coverage, bhyve gives an isolated real-kernel environment, and the phase-exit run covers the real NIC and LAN path. |
 | **OD-5** | Loopback interface and subnet defaults | **Resolved** | `lo1` with `10.0.0.0/24` for jail addressing, configurable and overlap-checked; the external NIC remains separate and is used only by `pf` redirects | The jail loopback must not be the LAN interface, and the default block may collide with the LAN. |
-| **OD-6** | Runtime-mode flag name | **Resolved** | `--runtime ep\|entry-point\|rc\|run-control`, default `entry-point`; `ep`/`entry-point` and `rc`/`run-control` are synonyms | Keeps Docker's `--init` (PID 1 reaper) distinct from booting `/etc/rc`. |
+| **OD-6** | Runtime-mode flag name | **Resolved** | `--runtime ep\|entry-point\|rc\|run-control\|run-commands`, default `entry-point`; `ep`/`entry-point` and `rc`/`run-control`/`run-commands` are synonyms | Keeps Docker's `--init` (PID 1 reaper) distinct from booting `/etc/rc`. |
 | **OD-7** | Jail identifier format | **Resolved** | 10 lowercase hexadecimal characters (40 bits) with a uniqueness check | Compact output with enough entropy for a single host; the uniqueness check removes the collision risk. |
 | **OD-8** | Port-redirect interface and reachability scope | **Resolved** | `rdr` on the configured external interface; host-local traffic arrives on `lo0` and needs a separate rule or the LAN address; assert host and LAN reachability at the phase-exit hardware run | Defines the `pf` rules and what "reachable" means in E2E. |
 | **OD-9** | `rm` behaviour for a running jail | **Resolved** | Refuse and require `stop`, as Docker does; Phase 1 has no `-f` or `kill` override | Matches Docker's refusal and keeps Phase 1 free of a force-removal surface. |

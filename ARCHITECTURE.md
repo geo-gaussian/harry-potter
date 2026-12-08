@@ -63,11 +63,11 @@ tools directly, so that it is testable deterministically on any platform.
 ### 🗂️ ZFS Dataset Layout
 
 The dataset root comes from configuration (`zfs.dataset`, default
-`zroot/harry-potter`):
+`zroot/azkaban`):
 
 ```text
 <dataset>/
-├── images/
+├── potions/
 │   ├── freebsd-14.5-release@base      # Base OS snapshot
 │   └── <encoded-image>@layer-<hash>   # Cached build layers
 └── jails/

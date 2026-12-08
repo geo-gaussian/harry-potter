@@ -47,7 +47,7 @@ func TestJailJSONRoundtrip(t *testing.T) {
 		State:         StateRunning,
 		Command:       []string{"/bin/sh"},
 		RestartPolicy: RestartAlways,
-		Dataset:       "zroot/harry-potter/test-jail",
+		Dataset:       "zroot/azkaban/test-jail",
 		ConfigPath:    "/var/db/harry-potter/test-jail.json",
 		CreatedAt:     now,
 	}
