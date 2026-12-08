@@ -548,7 +548,8 @@ running.
   userland is an error, an installed kernel with a newer patch level than the
   running one is a reboot-pending warning, and a version that cannot be parsed
   is a best-effort warning. Probes run with a minimal environment that clears
-  `ROOT` and `UNAME_*`. Fixtures are captured on `14.5-RELEASE-p5` (amd64).
+  `ROOT` and `UNAME_*`, and with fixed binary paths. Fixtures are captured on
+  `14.5-RELEASE-p5` (amd64).
 - **Dataset-name encoding** — the image component is the UTF-8 identity
   encoded byte-wise: `A-Z`, `a-z`, `0-9`, `.` and `-` pass through, `_`
   becomes `_5F`, and every other byte becomes `_` plus two uppercase
