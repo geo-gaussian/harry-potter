@@ -1,3 +1,6 @@
+aarch64
+azkaban
+bhyve
 Codeberg
 devfs
 epair
@@ -5,6 +8,7 @@ Forgejo
 FreeBSD
 gofmt
 golangci
+Graviton
 harry-potter
 Jailfile
 jailctl
@@ -18,8 +22,10 @@ pfctl
 pnpm
 pypi
 rctl
+rmp
 sass
 speckit
+vmactions
 VNET
 zatarain
 zroot

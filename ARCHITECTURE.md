@@ -30,8 +30,8 @@ first implementation target.
   `.github/skills/` contains the Copilot skills. Feature specifications will
   normally be created under `specs/`.
 - The GitHub and Forgejo builder workflows run Go checks and cross-compile
-  FreeBSD binaries. Neither runs a FreeBSD job or jail integration tests yet;
-  the BRD requires one from Phase 1.
+  FreeBSD binaries. Phase 1 adds a `vmactions/freebsd-vm` E2E job; until then,
+  neither workflow runs jail integration tests.
 
 The root command asks Viper to read configuration, but the current scaffold
 does not apply the example settings to a jail runtime. See
@@ -51,7 +51,7 @@ depends on narrow interfaces for host interaction:
 - `JailManager`: jail creation, execution, status polling and teardown;
 - `NetworkManager`: address allocation, interface attachment and `pf` anchor
   updates;
-- `StateStore`: container, image and port-allocation metadata plus an
+- `StateStore`: jail, image and port-allocation metadata plus an
   append-only event log;
 - `CommandRunner`: executes a host command with separate arguments and returns
   stdout, stderr and an exit code.
@@ -63,20 +63,25 @@ tools directly, so that it is testable deterministically on any platform.
 ### 🗂️ ZFS Dataset Layout
 
 The dataset root comes from configuration (`zfs.dataset`, default
-`zroot/jails`):
+`zroot/azkaban`):
 
 ```text
 <dataset>/
-├── images/
-│   ├── freebsd-14.4-release@base      # Base OS snapshot
-│   └── <encoded-image>@layer-<hash>   # Cached build layers
-└── containers/
-    └── <container_id>/                # Writable clone of an image layer
+├── potions/
+│   ├── freebsd_3A14.5-RELEASE_40sha256_3A…@base   # Base OS snapshot
+│   └── <encoded-image>@layer-<hash>               # Cached build layers
+└── jails/
+    └── <jail_id>/                                 # Writable clone
 ```
 
 Image identity is canonical in the state store as `repository:tag` plus a
-digest; the dataset path is a derived, escaped representation. Containers are
-writable clones of the layer snapshot they were created from.
+digest; the dataset path is a derived, escaped representation. The encoding is
+a byte-wise whitelist: `A-Z`, `a-z`, `0-9`, `.` and `-` pass through, `_`
+becomes `_5F`, and every other byte becomes `_` plus two uppercase hex digits.
+Each image dataset records `harry-potter:identity` and
+`harry-potter:encoding` user properties, and `reconcile` renames datasets
+idempotently when the encoding version advances. Jails are writable clones of
+the layer snapshot they were created from.
 
 ### 🔁 Layer Lifecycle
 
@@ -89,25 +94,29 @@ step.
 
 ### 🌐 Network Model and Migration Path
 
-Phase 1 assigns each container an address on a dedicated loopback interface and
-configures the jail to use it. Jails share the host network stack, so they are
-not isolated at layer 3.
+Phase 1 assigns each jail an address on a dedicated loopback interface and
+configures it to use that address. Jails share the host network stack, so they
+are not isolated at layer 3.
 
 Phase 4 replaces this with `epair(4)`/`bridge(4)` and VNET jails. To keep that
-migration contained, container state records a `network_mode` field from
+migration contained, jail state records a `network_mode` field from
 Phase 1, address handling sits behind `NetworkManager`, and `pf` mapping logic
 is independent of the addressing mode.
 
 ### 🧠 State and Recovery
 
-State lives as JSON files under the configured data directory
-(`/var/db/harry-potter` by default), avoiding a database or cgo dependency. On
-startup the store reconciles with `jls` and `zfs list`, correcting containers
-that were stopped, removed or partially created while the CLI was not running.
+State lives as `jails.json`, `images.json`, `ports.json` and an append-only
+`events.jsonl` under the configured data directory (`/var/db/harry-potter` by
+default), avoiding a database or cgo dependency. Each file carries
+`schema_version: 1`; the first three are replaced atomically through a
+temporary file, `fsync` and rename, while the event log is appended and
+`fsync`ed. On startup the store reconciles with `jls` and `zfs list`,
+correcting jails that were stopped, removed or partially created while the CLI
+was not running.
 
 Dataset destruction unmounts `devfs` and `nullfs` first and then retries with
 bounded backoff to tolerate `dataset is busy`. Teardown also releases the
-address and removes the container's `pf` rules.
+address and removes the jail's `pf` rules.
 
 ### 🖥️ Execution Model
 
@@ -127,9 +136,16 @@ Adapters are tested twice:
 - **Unit tests** run against a fake `CommandRunner` and replay golden fixtures
   under `testdata/`. Fixtures are captured from a real FreeBSD host, and each
   set records the FreeBSD version and the command that produced it.
-- **E2E tests** run the same behaviour against a real host, using a dedicated
-  file-backed pool and a test `pf` anchor. E2E is the source of truth: a unit
-  test that passes while E2E fails is a defect in the unit test.
+- The host version check is covered by a fixture captured on
+  `14.5-RELEASE-p5` amd64, plus synthetic fixtures for a pending reboot, a
+  userland-only patch, a major upgrade awaiting reboot, an unsupported release
+  and a custom kernel.
+- **E2E tests** run the same behaviour in a real FreeBSD environment — the
+  `vmactions` CI VM or a bhyve guest on the test host — using a dedicated
+  file-backed pool and a test `pf` anchor. At each phase exit, one run executes
+  directly on the pinned 14.5 host to validate the real NIC and LAN path. E2E
+  is the source of truth: a unit test that passes while E2E fails is a defect
+  in the unit test.
 
 Machine-readable output (`zfs -H -p`, `jls --libxo json`) is preferred to keep
 fixtures stable; `pfctl` text output is the most fragile and is reviewed when
@@ -137,13 +153,10 @@ the pinned FreeBSD release changes.
 
 ## 🔭 Open Decisions
 
-These are recorded in [BRD.md](./BRD.md) and must be settled in phase
-specifications rather than assumed:
-
-- the kernel-versus-userland version check mechanism;
-- the FreeBSD CI runner or provider for E2E tests;
-- the escaping scheme for `repository:tag` image identities in dataset names;
-- the minimum supported FreeBSD release.
+The Phase 1 decisions, including the kernel-versus-userland check and the
+dataset-name encoding, are resolved in
+[specs/001-mvp-core/spec.md](./specs/001-mvp-core/spec.md). Later phases settle
+their own decisions in their specifications rather than assuming them here.
 
 ## 📚 Further Reading
 

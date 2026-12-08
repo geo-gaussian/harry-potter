@@ -1,6 +1,6 @@
 BINARY     := harry-potter
 ALIASES    := hp harry potter
-MODULE     := codeberg.org/zatarain/harry-potter
+MODULE     := github.com/geo-gaussian/harry-potter
 DESTDIR    ?= /usr/local/bin
 
 .PHONY: build clean install uninstall lint vet fmt check-fmt check-spelling test coverage tidy
