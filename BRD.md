@@ -97,7 +97,7 @@ later phases are indicative and each requires its own reviewed specification.
 | **FR-07** | **Clean teardown** | `rm` must destroy the cloned dataset, release the allocated address, purge associated metadata and remove the jail's `pf` rules. Teardown must tolerate partially created jails and busy datasets through bounded retries. |
 | **FR-08** | **Image listing and removal** | `images` must list locally available images with identity, size and age, and `rmi` must remove an image and its snapshots when no jail references it. |
 | **FR-09** | **State persistence and reconciliation** | Jail metadata, port allocations and image identities must be persisted durably under the configured data directory. On startup, the store must reconcile with actual jail and dataset state, marking jails that no longer exist as stopped or error rather than reporting them as running. |
-| **FR-10** | **Image identity model** | Images must be identified by `repository:tag`, digest and source in state. Dataset names must encode that identity through a documented, reversible escaping scheme; the dataset name must not be the primary key. |
+| **FR-10** | **Image identity model** | Images must be identified by `repository:tag`, digest and source in state. Dataset names must encode that identity through a documented, reversible escaping scheme, and must record the encoding version; the dataset name must not be the primary key. |
 
 ### 🏗️ Phase 2 — Declarative Builds and Layer Caching
 
@@ -238,15 +238,18 @@ The dataset root comes from configuration (`zfs.dataset`, default
 ```text
 <dataset>/
 ├── potions/
-│   ├── freebsd-14.5-release@base      # Base OS snapshot
-│   └── <encoded-image>@layer-<hash>   # Cached build layers
+│   ├── freebsd_3A14.5-RELEASE_40sha256_3A…@base   # Base OS snapshot
+│   └── <encoded-image>@layer-<hash>               # Cached build layers
 └── jails/
-    └── <jail_id>/                     # Writable clone of an image layer
+    └── <jail_id>/                                 # Writable clone
 ```
 
 Image identity is canonical in the state store; the dataset path is a derived,
-escaped representation of it. Jails are writable clones of the layer snapshot
-they were created from.
+escaped representation of it. The escaping is a byte-wise whitelist, and each
+image dataset records the canonical identity and encoding version as ZFS user
+properties, so the scheme can be revised and reconciled without losing the
+mapping. Jails are writable clones of the layer snapshot they were created
+from.
 
 ### 🔁 Layer Lifecycle
 
@@ -363,20 +366,27 @@ binding.
 
 ## ❓ Assumptions and Open Decisions
 
-- **Host baseline:** FreeBSD 14.5-RELEASE on `amd64` or `arm64`, with ZFS
-  required and `pf` enabled. Older releases, including 14.4-RELEASE, are
-  unsupported for the MVP and are not tested.
+- **Host baseline:** FreeBSD `14.5-RELEASE` and its patch levels on `amd64` or
+  `arm64`, with ZFS required and `pf` enabled. The reference host runs
+  `14.5-RELEASE-p5`. Older releases, including `14.4-RELEASE`, are unsupported
+  for the MVP and are not tested.
 - **Test host:** a home FreeBSD server with a boot environment, a bhyve guest
   for isolated E2E, a dedicated file-backed test pool and console access.
   Production datasets and the live `pf` ruleset are never used for testing.
-- **Kernel-version check:** the comparison mechanism is not yet chosen; it must
-  be verified on the target release rather than assumed.
+- **Kernel-version check:** `freebsd-version -k`, `-r` and `-u` are
+  authoritative, because `uname` honours `UNAME_*` environment variables;
+  `uname -K`, `-U` and `-m` are cross-checks. Patch levels are accepted, a
+  release mismatch between the running kernel and the installed userland is an
+  error, and an installed kernel with a newer patch level is a reboot-pending
+  warning.
 - **FreeBSD CI:** `vmactions/freebsd-vm@v1` provides the per-PR E2E job; a
   bhyve guest on the home server provides the isolated phase-exit run.
 - **Phase 3 to 5 contents:** indicative only; each needs its own specification
   and may be re-sequenced.
-- **Dataset name encoding:** the reversible escaping scheme for `repository:tag`
-  identities is to be defined in the Phase 1 plan.
+- **Dataset name encoding:** identities are encoded byte-wise with a `_XX`
+  escape, versioned as `encoding_version: 1` on the record and in a ZFS user
+  property. A later encoder bumps the version and reconciliation renames the
+  dataset idempotently, so the scheme can improve without losing data.
 - **Canonical repository:** GitHub `geo-gaussian/harry-potter` for the MVP, and
   the Go module path matches it. A move to Codeberg may follow after the MVP is
   implemented; the module path and import paths change in the same change if

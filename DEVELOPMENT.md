@@ -44,7 +44,8 @@ repository-wide percentage.
 Adapter tests replay golden fixtures under `testdata/`, captured from a real
 FreeBSD host. To refresh them:
 
-1. Confirm the host runs the pinned release, `14.5-RELEASE`.
+1. Confirm the host runs the pinned release, `14.5-RELEASE` with its current
+   patch level (`14.5-RELEASE-p5` on the reference host).
 2. Run the recorded commands (`zfs -H -p`, `jls --libxo json`, `pfctl`) on the
    test host.
 3. Replace the fixtures and update the version stamp in the same reviewed

@@ -68,15 +68,20 @@ The dataset root comes from configuration (`zfs.dataset`, default
 ```text
 <dataset>/
 ├── potions/
-│   ├── freebsd-14.5-release@base      # Base OS snapshot
-│   └── <encoded-image>@layer-<hash>   # Cached build layers
+│   ├── freebsd_3A14.5-RELEASE_40sha256_3A…@base   # Base OS snapshot
+│   └── <encoded-image>@layer-<hash>               # Cached build layers
 └── jails/
-    └── <jail_id>/                     # Writable clone of an image layer
+    └── <jail_id>/                                 # Writable clone
 ```
 
 Image identity is canonical in the state store as `repository:tag` plus a
-digest; the dataset path is a derived, escaped representation. Jails are
-writable clones of the layer snapshot they were created from.
+digest; the dataset path is a derived, escaped representation. The encoding is
+a byte-wise whitelist: `A-Z`, `a-z`, `0-9`, `.` and `-` pass through, `_`
+becomes `_5F`, and every other byte becomes `_` plus two uppercase hex digits.
+Each image dataset records `harry-potter:identity` and
+`harry-potter:encoding` user properties, and `reconcile` renames datasets
+idempotently when the encoding version advances. Jails are writable clones of
+the layer snapshot they were created from.
 
 ### 🔁 Layer Lifecycle
 
@@ -100,10 +105,14 @@ is independent of the addressing mode.
 
 ### 🧠 State and Recovery
 
-State lives as JSON files under the configured data directory
-(`/var/db/harry-potter` by default), avoiding a database or cgo dependency. On
-startup the store reconciles with `jls` and `zfs list`, correcting jails
-that were stopped, removed or partially created while the CLI was not running.
+State lives as `jails.json`, `images.json`, `ports.json` and an append-only
+`events.jsonl` under the configured data directory (`/var/db/harry-potter` by
+default), avoiding a database or cgo dependency. Each file carries
+`schema_version: 1`; the first three are replaced atomically through a
+temporary file, `fsync` and rename, while the event log is appended and
+`fsync`ed. On startup the store reconciles with `jls` and `zfs list`,
+correcting jails that were stopped, removed or partially created while the CLI
+was not running.
 
 Dataset destruction unmounts `devfs` and `nullfs` first and then retries with
 bounded backoff to tolerate `dataset is busy`. Teardown also releases the
@@ -127,6 +136,10 @@ Adapters are tested twice:
 - **Unit tests** run against a fake `CommandRunner` and replay golden fixtures
   under `testdata/`. Fixtures are captured from a real FreeBSD host, and each
   set records the FreeBSD version and the command that produced it.
+- The host version check is covered by a fixture captured on
+  `14.5-RELEASE-p5` amd64, plus synthetic fixtures for a pending reboot, a
+  userland-only patch, a major upgrade awaiting reboot, an unsupported release
+  and a custom kernel.
 - **E2E tests** run the same behaviour in a real FreeBSD environment — the
   `vmactions` CI VM or a bhyve guest on the test host — using a dedicated
   file-backed pool and a test `pf` anchor. At each phase exit, one run executes
@@ -140,12 +153,10 @@ the pinned FreeBSD release changes.
 
 ## 🔭 Open Decisions
 
-The supported host baseline is pinned to FreeBSD 14.5-RELEASE in
-[BRD.md](./BRD.md). These decisions remain and must be settled in phase
-specifications rather than assumed:
-
-- the kernel-versus-userland version check mechanism;
-- the escaping scheme for `repository:tag` image identities in dataset names.
+The Phase 1 decisions, including the kernel-versus-userland check and the
+dataset-name encoding, are resolved in
+[specs/001-mvp-core/spec.md](./specs/001-mvp-core/spec.md). Later phases settle
+their own decisions in their specifications rather than assuming them here.
 
 ## 📚 Further Reading
 

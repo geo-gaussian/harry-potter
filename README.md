@@ -30,8 +30,8 @@ Phases refer to the delivery plan in [BRD.md](./BRD.md).
 These are target requirements for the planned runtime, not a verified support
 policy for the current scaffold.
 
-- FreeBSD 14.5-RELEASE on `amd64` or `arm64`; older releases are unsupported for
-  the MVP
+- FreeBSD `14.5-RELEASE` and its patch levels on `amd64` or `arm64`; older
+  releases are unsupported for the MVP
 - Root or appropriate `jail(8)` privileges
 - ZFS required (`kern.features.zfs=1`) for image layering, cloning, and snapshots
 - `pf(4)` enabled for port forwarding

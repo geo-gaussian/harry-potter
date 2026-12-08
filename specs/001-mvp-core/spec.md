@@ -305,6 +305,10 @@ running.
   jails keep running.
 - The host reboots while jails are recorded as running.
 - The image's FreeBSD userland is newer than the host kernel.
+- The installed kernel and userland are on different FreeBSD releases, or a
+  new kernel is installed but not yet running.
+- An image identity encodes to a component that exceeds the dataset-path
+  budget.
 - `pull` is interrupted between download, extraction and snapshot creation.
 - The published checksum is missing from the mirror.
 - A jail is removed while `stop` is waiting for its timeout.
@@ -323,7 +327,9 @@ running.
   environment variable, configuration file, built-in default.
 - **FR-002**: `host-setup` MUST validate, before any mutation, that the process
   runs as root, ZFS is available, the data directory is writable, `pf` is
-  enabled and the `harry-potter` anchor is included.
+  enabled and the `harry-potter` anchor is included, and that the running
+  kernel and installed userland are a supported FreeBSD release on a supported
+  architecture.
 - **FR-003**: `host-setup` MUST create the `potions` and `jails` datasets
   beneath the configured dataset root and MUST leave existing datasets and
   their properties untouched.
@@ -458,20 +464,24 @@ running.
 #### 🧠 State, Identity and Reconciliation
 
 - **FR-050**: State MUST be stored as JSON under the configured data directory,
-  with file mode `0600`, directory mode `0700`, and atomic replacement through a
-  temporary file, `fsync` and rename.
-- **FR-051**: Every state file MUST carry a schema version. A newer version MUST
-  cause a refusal with an upgrade message; a corrupt file MUST cause a failure
-  naming the path without being overwritten.
+  as `jails.json`, `images.json`, `ports.json` and an append-only
+  `events.jsonl`, with file mode `0600`, directory mode `0700`, and atomic
+  replacement through a temporary file, `fsync`, rename and a directory
+  `fsync`. `events.jsonl` is appended to and `fsync`ed without being rewritten.
+- **FR-051**: Every state file MUST carry `schema_version: 1` at its root. A
+  newer version MUST cause a refusal with an upgrade message; a corrupt file
+  MUST cause a failure naming the path without being overwritten.
 - **FR-052**: State MUST record jails, images, address allocations, port
   allocations and an append-only event log with timestamp, action, subject and
   outcome.
 - **FR-053**: Images MUST be identified by `repository:tag` plus digest and
   source. The dataset name MUST be derived from that identity and MUST NOT be
-  the primary key.
-- **FR-054**: The dataset-name escaping scheme MUST be reversible and
-  collision-free for supported repository, tag and digest values, and MUST be
-  covered by round-trip tests.
+  the primary key. Each image record and its dataset MUST record the encoding
+  version used to derive the name.
+- **FR-054**: The dataset-name encoding MUST be reversible and collision-free
+  for supported repository, tag and digest values, MUST be covered by
+  round-trip tests, and MUST reject an encoded component that is empty, `.` or
+  `..`, or longer than the configured budget before creating a dataset.
 - **FR-055**: Every command that reads state MUST reconcile it with `jls` and
   `zfs list` before reporting or acting.
 - **FR-056**: Reconciliation MUST mark a jail whose jail process and dataset
@@ -527,6 +537,30 @@ running.
 - **Dataset layout** — the configured root is `zroot/azkaban`, with
   `potions/<encoded-image>` and `@base`, and a writable `jails/<jail-id>` clone
   per jail. The exact encoding is fixed by FR-054.
+- **Host version check** — `host-setup` determines the installed kernel, the
+  running kernel and the installed userland with `freebsd-version -k`, `-r`
+  and `-u`, and cross-checks them with `uname -K`, `-U` and `-m`. Only
+  `freebsd-version` is authoritative, because `uname` honours `UNAME_*`
+  environment variables. The accepted release is `14.5-RELEASE` with any
+  `-pN` patch level on `amd64` or `arm64`; patch-level differences between
+  kernel and userland are legitimate after a userland-only security update. A
+  release or branch mismatch between the running kernel and the installed
+  userland is an error, an installed kernel with a newer patch level than the
+  running one is a reboot-pending warning, and a version that cannot be parsed
+  is a best-effort warning. Probes run with a minimal environment that clears
+  `ROOT` and `UNAME_*`. Fixtures are captured on `14.5-RELEASE-p5` (amd64).
+- **Dataset-name encoding** — the image component is the UTF-8 identity
+  encoded byte-wise: `A-Z`, `a-z`, `0-9`, `.` and `-` pass through, `_`
+  becomes `_5F`, and every other byte becomes `_` plus two uppercase
+  hexadecimal digits. The whole identity is one component, so `/`, `@` and `#`
+  cannot create nesting or snapshot and bookmark semantics. Encoding is
+  versioned with `encoding_version: 1`, stored on the image record and as the
+  `harry-potter:encoding` ZFS user property, while the canonical identity is
+  stored in `harry-potter:identity`. A later encoder bumps the version and
+  `reconcile` renames datasets idempotently, never destroying and recreating
+  them; the record and property make a crash mid-migration recoverable. An
+  encoded component longer than the 200-byte safety budget is rejected before
+  `zfs create`, below the ZFS path limit of 255 bytes.
 - **Execution model** — a direct, root-privileged CLI with no daemon; every
   command queries the host and persists through `StateStore`.
 - **Adapters** — `ZFSManager`, `JailManager`, `NetworkManager` and `StateStore`
@@ -550,10 +584,12 @@ running.
   `entry-point` are synonyms, `rc`, `run-control` and `run-commands` are
   synonyms, and `entry-point` is the default (FR-041). Docker's `--init`
   injects a tiny PID 1 reaper and is not the same control.
-- **State format** — state is JSON: machine-written, strict, serialised with the
-  standard library and deterministic for atomic writes, schema versions and
-  tests. YAML remains the user-facing configuration format. A YAML export can
-  be added later without changing the canonical format.
+- **State format** — state is JSON: `jails.json`, `images.json`, `ports.json`
+  and an append-only `events.jsonl`, each with `schema_version: 1`;
+  machine-written, strict, serialised with the standard library and
+  deterministic for atomic writes, schema versions and tests. YAML remains the
+  user-facing configuration format. A YAML export can be added later without
+  changing the canonical format.
 - **Phase 1 limitation** — stopped jails cannot be restarted until `start`
   arrives in Phase 3; `run` is the only way to start one.
 
@@ -579,15 +615,26 @@ running.
   no orphaned dataset, jail, address or rule in every case.
 - **SC-008**: The binary cross-compiles for `freebsd/amd64` and `freebsd/arm64`
   and runs on a base installation without Python, Perl or third-party packages.
+- **SC-009**: `host-setup` accepts `14.5-RELEASE-p5` and refuses
+  `14.4-RELEASE` before making any change, naming the detected and required
+  releases.
+- **SC-010**: An image dataset written with encoding version 1 is renamed
+  idempotently by `reconcile` when the encoder version advances, with no data
+  loss and no duplicate datasets.
 
 ## 🧯 Failure Modes and Required Handling
 
 | Scenario | Required behaviour |
 | :--- | :--- |
 | `pf` disabled or anchor absent | `host-setup` fails with the exact configuration lines, changes nothing. |
+| Unsupported FreeBSD release or architecture | `host-setup` fails before mutation, naming the detected and required release or architecture. |
+| Running kernel and installed userland on different releases | `host-setup` fails, instructing the operator to complete the upgrade and reboot. |
+| Installed kernel patch level newer than the running one | `host-setup` warns that a reboot is required and continues. |
 | Address block overlaps an existing route | `host-setup` refuses before mutation and names the route. |
 | ZFS unavailable or root dataset missing | `host-setup` fails before mutation with the failing check. |
 | Checksum missing or mismatched | `pull` aborts, removes temporary files, registers nothing. |
+| Encoded image component exceeds the budget | `pull` fails before creating the dataset, naming the limit and the encoded length. |
+| Dataset encoding version is older than the binary | `reconcile` renames the dataset idempotently and records an event; a crash mid-rename is recovered on the next run. |
 | Mirror unavailable after retries | `pull` fails, leaves no partial dataset or image record. |
 | Extraction interrupted | `pull` removes the partial dataset; reconciliation reports any residue. |
 | Image release newer than the kernel | `run` refuses before cloning. |
@@ -604,10 +651,11 @@ running.
 ## 📌 Assumptions
 
 - **Pinned baseline:** the supported and tested host release is FreeBSD
-  14.5-RELEASE on `amd64` and `arm64`, with ZFS and `pf` enabled. Older
-  releases, including 14.4-RELEASE, are unsupported for the MVP.
-- Golden fixtures and E2E runs are captured on 14.5-RELEASE only; no 14.4
-  fixture set is committed.
+  `14.5-RELEASE` and its security patch levels on `amd64` and `arm64`, with
+  ZFS and `pf` enabled. The reference host runs `14.5-RELEASE-p5`. Older
+  releases, including `14.4-RELEASE`, are unsupported for the MVP.
+- Golden fixtures and E2E runs are captured on `14.5-RELEASE` patch levels
+  only; no `14.4` fixture set is committed.
 - Images with older userland may run under a 14.5 kernel; the verified
   combination is 14.5 userland on 14.5.
 - The operator runs the CLI as root and does not install it setuid or setgid.
@@ -654,21 +702,21 @@ running.
 
 ## ❓ Decisions
 
-OD-1 and OD-4 to OD-9 are resolved. OD-2, OD-3 and OD-10 are settled in the
-plan or before the affected issue starts.
+All decisions are resolved. OD-2 and OD-3 were confirmed against the reference
+host (`14.5-RELEASE-p5`, amd64) on 2026-12-08.
 
 | ID | Decision | Status | Value or proposal | Why it matters |
 | :--- | :--- | :--- | :--- | :--- |
-| **OD-1** | Pinned FreeBSD release and supported range | **Resolved** | `14.5-RELEASE` only, on `amd64` and `arm64` | Fixtures, version checks and the support statement depend on it. |
-| **OD-2** | Kernel-versus-userland comparison mechanism | Open | Verify `freebsd-version` and `uname` behaviour on 14.5-RELEASE | BRD requires the check but forbids assuming a flag. |
-| **OD-3** | Reversible dataset-name escaping scheme | Open | Define in the plan with round-trip tests | Determines dataset names and collision safety. |
+| **OD-1** | Pinned FreeBSD release and supported range | **Resolved** | `14.5-RELEASE` with any `-pN` patch level, on `amd64` and `arm64`; fixtures and the reference host are pinned at `14.5-RELEASE-p5` | Patch levels are security updates and must be accepted; the release branch is what fixtures and version checks depend on. |
+| **OD-2** | Kernel-versus-userland comparison mechanism | **Resolved** | `freebsd-version -k`, `-r` and `-u` are authoritative; `uname -K`, `-U` and `-m` are advisory cross-checks because `uname` honours `UNAME_*`; `14.5-RELEASE` plus any `-pN` is accepted, patch-level differences are legitimate, a release mismatch between the running kernel and the installed userland is an error, and an installed kernel with a newer patch level is a reboot-pending warning. Confirmed on the reference host: all three probes report `14.5-RELEASE-p5`, `uname -K` and `-U` report `1405000`, and `UNAME_r=99.9-RELEASE` changes `uname -r` but not `freebsd-version` | The BRD requires the check and forbids assuming a flag; the captured behaviour fixes the mechanism and avoids rejecting patched hosts. |
+| **OD-3** | Reversible dataset-name escaping scheme | **Resolved** | UTF-8 byte-wise whitelist: `A-Z`, `a-z`, `0-9`, `.` and `-` pass through, `_` becomes `_5F`, and every other byte becomes `_` plus two uppercase hexadecimal digits; the identity is one component, so `/`, `@` and `#` cannot create hierarchy or snapshot and bookmark semantics; `encoding_version: 1` is stored on the image record and as `harry-potter:encoding`, with the canonical identity in `harry-potter:identity`; `reconcile` renames datasets on a version bump; a 200-byte safety budget sits below the 255-byte ZFS path limit | The scheme must be reversible, collision-free and safe to change in a later release without data loss. |
 | **OD-4** | FreeBSD CI runner and E2E environment | **Resolved** | `vmactions/freebsd-vm@v1` on `ubuntu-latest` with `release: 14.5` runs amd64 E2E per pull request and aarch64 build/smoke under emulation; a bhyve guest on the pinned 14.5 host provides isolated E2E; one direct host run per phase exit; Graviton or an Apple Silicon VM covers native arm64 | `vmactions` gives reproducible per-PR coverage, bhyve gives an isolated real-kernel environment, and the phase-exit run covers the real NIC and LAN path. |
 | **OD-5** | Loopback interface and subnet defaults | **Resolved** | `lo1` with `10.0.0.0/24` for jail addressing, configurable and overlap-checked; the external NIC remains separate and is used only by `pf` redirects | The jail loopback must not be the LAN interface, and the default block may collide with the LAN. |
 | **OD-6** | Runtime-mode flag name | **Resolved** | `--runtime ep\|entry-point\|rc\|run-control\|run-commands`, default `entry-point`; `ep`/`entry-point` and `rc`/`run-control`/`run-commands` are synonyms | Keeps Docker's `--init` (PID 1 reaper) distinct from booting `/etc/rc`. |
 | **OD-7** | Jail identifier format | **Resolved** | 10 lowercase hexadecimal characters (40 bits) with a uniqueness check | Compact output with enough entropy for a single host; the uniqueness check removes the collision risk. |
 | **OD-8** | Port-redirect interface and reachability scope | **Resolved** | `rdr` on the configured external interface; host-local traffic arrives on `lo0` and needs a separate rule or the LAN address; assert host and LAN reachability at the phase-exit hardware run | Defines the `pf` rules and what "reachable" means in E2E. |
 | **OD-9** | `rm` behaviour for a running jail | **Resolved** | Refuse and require `stop`, as Docker does; Phase 1 has no `-f` or `kill` override | Matches Docker's refusal and keeps Phase 1 free of a force-removal surface. |
-| **OD-10** | State schema version and file split | Open | Version 1, one file per entity kind plus event log; JSON is the canonical format, with an explicit `export --format yaml` later | Sets the migration contract for later phases. |
+| **OD-10** | State schema version and file split | **Resolved** | `schema_version: 1` in `jails.json`, `images.json`, `ports.json` and `events.jsonl`; the first three are rewritten atomically, the event log is appended and `fsync`ed; a newer version refuses and a corrupt file fails without being overwritten; YAML remains configuration-only, with an explicit `export --format yaml` later | Sets the migration contract and the atomic-write boundary for later phases. |
 
 ## 🔗 Traceability
 
