@@ -124,9 +124,10 @@ they are.
 
 For substantial features, use `/speckit-specify`, review the spec, and proceed
 through `/speckit-plan`, `/speckit-tasks`, and `/speckit-implement`. The
-bundled workflow has review gates for the spec and plan. Use
-`/speckit-constitution` with maintainer review to replace the example
-constitution; its placeholders are not approved project policy.
+bundled workflow has review gates for the spec and plan. The constitution in
+[.specify/memory/constitution.md](./.specify/memory/constitution.md) is ratified
+and governs process; amend it only through `/speckit-constitution` with
+maintainer review.
 
 The phased requirements baseline is [BRD.md](./BRD.md). Each phase needs its
 own specification under `specs/` before implementation; the BRD records intent

@@ -2,6 +2,7 @@ aarch64
 azkaban
 bhyve
 Codeberg
+devd
 devfs
 epair
 Forgejo
@@ -24,7 +25,9 @@ pypi
 rctl
 rmp
 sass
+schg
 speckit
+sysrc
 vmactions
 VNET
 zatarain

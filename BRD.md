@@ -361,8 +361,8 @@ Each phase above requires its own specification under `specs/`, using
 `/speckit-specify`, `/speckit-plan`, `/speckit-tasks` and
 `/speckit-implement` as appropriate. This document expresses intent; the
 specifications and their reviewed plans are the authority for behaviour. The
-bundled constitution is still an unapproved template and must not be treated as
-binding.
+constitution in `.specify/memory/constitution.md` governs how the work is done
+and is amended only through a reviewed change.
 
 ## ❓ Assumptions and Open Decisions
 

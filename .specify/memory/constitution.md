@@ -1,6 +1,6 @@
 # 🧭 harry-potter Constitution
 
-## Core Principles
+## 🧱 Core Principles
 
 ### 🛡️ I. Host Safety First
 
@@ -87,7 +87,7 @@ MUST land together with the updated version stamp in the same reviewed change.
 Errors MUST surface explicitly, and documentation MUST be updated whenever
 verified behaviour changes.
 
-## Governance
+## ⚖️ Governance
 
 This constitution governs how work is done on this repository; `BRD.md` and the
 reviewed specifications govern what behaviour is required. Where the two
@@ -106,4 +106,4 @@ MUST state its compliance with these principles and justify any deviation;
 unresolved violations block merge. This constitution takes effect for the version
 whose ratification date is recorded below.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-09
+**Version**: 1.1.1 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-09
