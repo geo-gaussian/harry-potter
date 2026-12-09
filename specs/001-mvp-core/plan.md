@@ -84,7 +84,7 @@ structured output and a daemon are out of scope.
 *Gate: satisfied before Phase 0 research and re-checked after Phase 1 design.*
 
 [.specify/memory/constitution.md](../../.specify/memory/constitution.md) now
-holds a ratified constitution: version 1.1.1, ratified 2026-12-09. An earlier
+holds a ratified constitution: version 1.2.0, ratified 2026-12-09. An earlier
 draft of this section recorded that no ratified gate existed; that observation
 no longer applies. This plan and [tasks.md](./tasks.md) were drafted before
 ratification, so the gate is applied now, with no reordering of work required.

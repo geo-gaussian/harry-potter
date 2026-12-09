@@ -3,8 +3,8 @@
 ## 🧰 Setup
 
 Install Git, Make, and Go 1.27.4, as specified by `go.mod`. Build from
-the repository root with `make build`. This writes `bin/harry-potter`, which
-is currently tracked; building may therefore modify a tracked file.
+the repository root with `make build`. This writes `bin/harry-potter`, which is
+ignored by Git.
 
 For spelling checks, install Node.js 24 or later and pnpm 12.21.0, then run
 `pnpm install --frozen-lockfile`. Dependency install scripts are disabled in
@@ -27,6 +27,10 @@ running its workflow, but is not required for the checks.
 | `make coverage` | Run race-enabled tests and write `coverage.out`. |
 | `make build` | Build the binary for the current host. |
 | `make lint` | Run `golangci-lint`; requires it to be installed separately. |
+
+Project-owned shell programs live in standalone files, normally under
+`scripts/`, and the Makefile and CI call them by path. Do not add multi-line
+shell to Make recipes or workflow `run:` blocks.
 
 Use the smallest relevant checks during development and run the applicable
 checks before submitting changes. Race-enabled checks require a supported Go

@@ -6,10 +6,7 @@ DESTDIR    ?= /usr/local/bin
 .PHONY: build clean install uninstall lint vet fmt check-fmt check-spelling test coverage tidy
 
 build:
-	@VERSION=$$(git describe --tags --always --dirty 2>/dev/null || echo dev); \
-	COMMIT=$$(git rev-parse --short HEAD 2>/dev/null || echo none); \
-	BUILD_DATE=$$(date -u '+%Y-%m-%dT%H:%M:%SZ'); \
-	go build -ldflags "-X $(MODULE)/command.Version=$$VERSION -X $(MODULE)/command.Commit=$$COMMIT -X $(MODULE)/command.BuildDate=$$BUILD_DATE" -o bin/$(BINARY) .
+	@scripts/build.sh "$(MODULE)" "bin/$(BINARY)"
 
 tidy:
 	go mod tidy
@@ -18,16 +15,10 @@ clean:
 	rm -rf bin/
 
 install: build
-	install -m 755 bin/$(BINARY) $(DESTDIR)/$(BINARY)
-	for alias in $(ALIASES); do \
-		ln -sf $(DESTDIR)/$(BINARY) $(DESTDIR)/$$alias; \
-	done
+	@scripts/install.sh "bin/$(BINARY)" "$(DESTDIR)" "$(BINARY)" $(ALIASES)
 
 uninstall:
-	rm -f $(DESTDIR)/$(BINARY)
-	for alias in $(ALIASES); do \
-		rm -f $(DESTDIR)/$$alias; \
-	done
+	@scripts/uninstall.sh "$(DESTDIR)" "$(BINARY)" $(ALIASES)
 
 lint:
 	golangci-lint run ./...
@@ -39,7 +30,7 @@ fmt:
 	gofmt -w .
 
 check-fmt:
-	@test -z "$$(gofmt -l .)" || { gofmt -l .; exit 1; }
+	@scripts/check-fmt.sh
 
 check-spelling:
 	pnpm run lint:spelling

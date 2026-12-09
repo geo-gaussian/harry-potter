@@ -15,6 +15,9 @@ design. Coding agents should also follow [AGENTS.md](./AGENTS.md).
   specification and plan before implementation.
 - Keep changes focused and preserve unrelated work. Update documentation when
   verified behaviour changes.
+- Keep shell programs in standalone files, normally under `scripts/`, and
+  invoke them by path. Do not embed multi-line scripts in workflows, Makefile
+  recipes, CI configuration or Go source.
 - Add focused tests for changed executable behaviour and relevant failure
   cases. Adapter changes require golden-fixture refresh with an updated
   FreeBSD version stamp. Run applicable checks and report results and

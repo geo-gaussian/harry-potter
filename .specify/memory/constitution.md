@@ -63,6 +63,19 @@ atomically, and a database or `cgo` dependency MUST NOT be introduced without
 evidence that JSON is insufficient. Simplicity wins: no daemon, no unnecessary
 dependency and no abstraction without a second implementation on the horizon.
 
+### 📜 VI. Scripts Live in Files
+
+Executable shell programs MUST live in standalone files, normally under
+`scripts/`, and MUST be invoked by path. Workflow `run:` blocks, Makefile
+recipes, CI configuration and Go source MUST NOT embed multi-line shell
+programs; a single command or script invocation is permitted. Project-owned
+scripts MUST be POSIX-compatible `sh`, validate their arguments, quote
+expansions and fail explicitly. Managed Spec Kit scripts are exempt.
+
+*Rationale*: a file has one name, one history and one place to review and test,
+while an inline script is copied between configuration files, drifts and cannot
+be reused.
+
 ## ⚙️ Technology and Platform Constraints
 
 The deliverable is a single Go binary (Go 1.27 or later) that runs on a base
@@ -106,4 +119,4 @@ MUST state its compliance with these principles and justify any deviation;
 unresolved violations block merge. This constitution takes effect for the version
 whose ratification date is recorded below.
 
-**Version**: 1.1.1 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-09
+**Version**: 1.2.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-09
