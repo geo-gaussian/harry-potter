@@ -13,9 +13,9 @@ relevant changes.
 - For substantial features, use `/speckit-specify`, review the specification,
   then use `/speckit-plan`, `/speckit-tasks`, and `/speckit-implement` as
   appropriate. Review the plan before implementing it.
-- The constitution is an unapproved template. Establish project principles
-  with `/speckit-constitution` and maintainer review before treating them as
-  binding.
+- The constitution in `.specify/memory/constitution.md` is ratified and binding
+  for how work is done. Amend it only through `/speckit-constitution` with
+  maintainer review, and keep this file consistent with it.
 - Preserve managed Spec Kit assets and their testing adaptation unless the task
   or a Spec Kit update requires changes. Do not treat scaffold commands or
   proposed architecture as implemented behaviour.

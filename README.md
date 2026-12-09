@@ -32,7 +32,8 @@ policy for the current scaffold.
 
 - FreeBSD `14.5-RELEASE` and its patch levels on `amd64` or `arm64`; older
   releases are unsupported for the MVP
-- Root or appropriate `jail(8)` privileges
+- Root; the CLI does not drop privileges and must not be installed setuid or
+  setgid
 - ZFS required (`kern.features.zfs=1`) for image layering, cloning, and snapshots
 - `pf(4)` enabled for port forwarding
 - Phase 1 addresses jails on a dedicated loopback interface; virtual network

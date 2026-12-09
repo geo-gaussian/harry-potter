@@ -84,7 +84,7 @@ structured output and a daemon are out of scope.
 *Gate: satisfied before Phase 0 research and re-checked after Phase 1 design.*
 
 [.specify/memory/constitution.md](../../.specify/memory/constitution.md) now
-holds a ratified constitution: version 1.0.0, ratified 2026-12-09. An earlier
+holds a ratified constitution: version 1.1.1, ratified 2026-12-09. An earlier
 draft of this section recorded that no ratified gate existed; that observation
 no longer applies. This plan and [tasks.md](./tasks.md) were drafted before
 ratification, so the gate is applied now, with no reordering of work required.
@@ -204,7 +204,7 @@ Phase 2 work (#45 to #48, #57) is explicitly excluded.
 | `pf` rule text is the most fragile host interface | False E2E failures when the anchor reloads | Use per-jail sub-anchors, render rules deterministically, and review `pfctl` fixtures on a release change. |
 | Entry-point exit codes without a daemon | Exit status lost when the process ends | Record the status from inside the jail to a file under the jail root, then reconcile; validate in a spike (R-7). |
 | `lo1` aliases do not survive reboot | Jails unreachable after a reboot | Write an `/etc/rc.conf.d/harry-potter` snippet idempotently and apply it live (R-2). |
-| `base.txz` extraction safety and speed | Path escape or a slow pull | Validate every entry before writing; use the standard library or system `tar -p`; measure in a spike (R-9). |
+| `base.txz` extraction safety and speed | Path escape or a slow pull | Validate every entry before writing; use the standard library or system `tar -xpf`; measure in a spike (R-9). |
 | FreeBSD-only syscalls in tests on macOS | Unit tests cannot race on the developer host | Keep host access behind `CommandRunner`; guard `syscall` use with build tags and cover it in E2E. |
 | 100% coverage with thin adapters | Gate pressure to add meaningless tests | Exclude only `main.go`, generated code and `osExecRunner`; test adapters through fixtures and failure paths. |
 | `vmactions` cannot exercise ZFS or `pf` | E2E proves the wrong thing | Prove the runner in a spike; fall back to a self-hosted 14.5 runner. |

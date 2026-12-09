@@ -23,6 +23,9 @@ is a normative choice rather than a definition.
   the command line as `-p <host_port>:<jail_port>`.
 - **`rdr`** — a `pf` rule that rewrites the destination of incoming packets.
   Port mapping is implemented as an `rdr` rule inside the anchor.
+- **Sub-anchor** — an anchor nested beneath `harry-potter`, one per jail,
+  named `harry-potter/<jail-id>`. Flushing it removes exactly one jail's rules
+  and leaves the others in place.
 
 ## 🧱 FreeBSD and Jails
 
@@ -38,6 +41,9 @@ is a normative choice rather than a definition.
   project's runtime object. The domain package is `internal/jail`.
 - **Jailfile** — the declarative recipe for building an image, modelled on a
   Dockerfile (Phase 2).
+- **JID** — the numeric jail identifier reported by `jls`. It is reused after
+  a jail is removed, so it identifies a running process, never a durable
+  record.
 - **`nullfs`** — a FreeBSD loopback filesystem that makes a directory appear
   at a second path. It backs bind-style volumes (Phase 3).
 - **`rctl`** — FreeBSD's resource-limits framework, used for CPU and memory

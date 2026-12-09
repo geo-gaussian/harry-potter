@@ -432,4 +432,4 @@ before moving on. Every story leaves a usable host.
 - [P] marks tasks that touch different files and have no incomplete dependency.
 - Every task cites its issue; #59 was created for image listing and removal.
 - Commit after each task or logical group, with the issue number in the subject.
-- Do not start a dependent issue until the plan in PR #58 is merged.
+- Do not start a dependent issue until this plan is approved and merged.
