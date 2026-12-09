@@ -84,7 +84,7 @@ structured output and a daemon are out of scope.
 *Gate: satisfied before Phase 0 research and re-checked after Phase 1 design.*
 
 [.specify/memory/constitution.md](../../.specify/memory/constitution.md) now
-holds a ratified constitution: version 1.1.1, ratified 2026-12-09. An earlier
+holds a ratified constitution: version 1.2.0, ratified 2026-12-09. An earlier
 draft of this section recorded that no ratified gate existed; that observation
 no longer applies. This plan and [tasks.md](./tasks.md) were drafted before
 ratification, so the gate is applied now, with no reordering of work required.
@@ -96,6 +96,7 @@ ratification, so the gate is applied now, with no reordering of work required.
 | **III. Evidence Over Assertion (NON-NEGOTIABLE)** | The per-package coverage gate is in place before features (T001) and audited at the end (T092); each behaviour task carries failure-case tests; adapters replay fixtures stamped with release and command (T003, T020–T022, T091); E2E, including failure injection, is the source of truth (T087–T090). |
 | **IV. Specification Before Implementation** | [spec.md](./spec.md) resolves OD-1 to OD-10 and this plan precedes the task list; scope is Phase 1 only; the Phase 1 addressing simplification is recorded as `Jail.network_mode` in [data-model.md](./data-model.md), with the Phase 4 migration path. |
 | **V. Deterministic and Reversible Design** | State is JSON replaced atomically under a lock (T013); image identity is canonical in the store with escaped, versioned dataset names (T015, T085); the plan adds no `cgo` dependency, database or daemon. |
+| **VI. Scripts Live in Files** | Build, install, uninstall and formatting are standalone POSIX `sh` programs under `scripts/` invoked by path; the coverage gate and E2E harness follow the same pattern (T001, T002, T087). No multi-line shell is embedded in workflows, Makefile recipes or Go source. |
 
 The detailed working rules remain in [AGENTS.md](../../AGENTS.md),
 [DEVELOPMENT.md](../../DEVELOPMENT.md), [SECURITY.md](../../SECURITY.md) and
@@ -146,6 +147,8 @@ internal/
 ├── image/                   # Mirror resolution, download, checksum, extraction
 └── lifecycle/               # run, ps, exec, stop, rm, pull and reconcile services
 
+e2e/                         # End-to-end scenarios and the FreeBSD harness
+scripts/                     # POSIX programs invoked by the Makefile and CI
 testdata/                    # Golden fixtures with provenance, per package
 ```
 
@@ -154,6 +157,8 @@ domain services under `internal/`. `internal/jail` already holds the long-term
 domain types, so Phase 1 extends them rather than introducing parallel types.
 Each adapter package owns exactly one host tool family, and
 `internal/lifecycle` owns the orchestration that spans more than one adapter.
+`scripts/` holds the POSIX `sh` programs for build, install, uninstall and
+checks; the Makefile and CI invoke them by path.
 
 ## 🧭 Implementation Milestones
 

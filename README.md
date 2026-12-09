@@ -314,6 +314,9 @@ make check-fmt   # verify Go formatting without modifying files
 make check-spelling  # British English spelling (requires Node.js and pnpm)
 ```
 
+The Makefile's `build`, `install`, `uninstall` and `check-fmt` targets delegate
+to POSIX programs under `scripts/`.
+
 ## 📜 License
 
 See [LICENSE](LICENSE).

@@ -18,16 +18,16 @@ and removal had no ticket.
 
 **Purpose**: tooling and test environment that every later task depends on.
 
-- [ ] T001 [P] Add the per-package 100% coverage gate to `Makefile` and a
-      POSIX helper at `scripts/coverage-gate.sh` (#8)
+- [ ] T001 [P] Add the per-package 100% coverage gate to `Makefile` as a target
+      that invokes the POSIX helper at `scripts/coverage-gate.sh` (#8)
 - [ ] T002 [P] Document and script the isolated FreeBSD test environment,
       including the file-backed pool and test anchor, in `scripts/test-env.sh`
       (#3)
 - [ ] T003 [P] Create the `testdata/` layout and provenance format in
       `testdata/README.md` (#9)
 - [ ] T004 [P] Add the `vmactions/freebsd-vm` E2E job skeleton to
-      `.github/workflows/builder.yaml` and `.forgejo/workflows/builder.yaml`
-      (#7)
+      `.github/workflows/builder.yaml` and `.forgejo/workflows/builder.yaml`,
+      invoking the probe and harness scripts under `scripts/` (#7)
 
 ## 🧱 Phase 2: Foundational (Blocking Prerequisites)
 
@@ -355,7 +355,8 @@ back, and confirm `hp ps -a` never reports it as running.
 - [ ] T089 [P] Add failure injection for pull, clone, start, exec, stop and
       destroy in `e2e/failure_test.go` (#39)
 - [ ] T090 Wire the E2E suite into the `vmactions` CI job in
-      `.github/workflows/builder.yaml` (#40)
+      `.github/workflows/builder.yaml`, invoking the harness script under
+      `scripts/` (#40)
 - [ ] T091 [P] Refresh every golden fixture with a version stamp under
       `testdata/` (#41)
 - [ ] T092 Run the coverage audit and close gaps in `Makefile` and the

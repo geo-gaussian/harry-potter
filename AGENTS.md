@@ -36,8 +36,10 @@ relevant changes.
   Avoid privileged or destructive operations on a developer's host; use an
   isolated FreeBSD environment for integration tests and report what was not
   verified.
-- Keep project-owned shell scripts POSIX-compatible. Spec Kit-managed scripts
-  use Bash and are exempt.
+- Put project-owned shell programs in standalone files, normally under
+  `scripts/`, and invoke them by path. Do not embed multi-line scripts in
+  workflows, Makefile recipes, CI configuration or Go source. Keep them
+  POSIX-compatible; Spec Kit-managed scripts use Bash and are exempt.
 
 ## 📝 Documentation and Security
 
