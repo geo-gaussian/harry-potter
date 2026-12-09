@@ -1,6 +1,6 @@
 module github.com/geo-gaussian/harry-potter
 
-go 1.22
+go 1.27.4
 
 require (
 	github.com/spf13/cobra v1.8.1
