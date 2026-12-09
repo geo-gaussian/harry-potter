@@ -1,27 +1,3 @@
-<!--
-Sync Impact Report
-==================
-Version change: unversioned template scaffold → 1.0.0
-Bump rationale: initial adoption of a complete constitution. Treated as MAJOR
-  because the scaffold defined no principles, so no compatible increment exists.
-
-Modified principles: none (no prior ratified principles)
-Added principles:
-  - I.   Host Safety First
-  - II.  Every Host Interaction Behind a Testable Seam
-  - III. Evidence Over Assertion (NON-NEGOTIABLE)
-  - IV.  Specification Before Implementation
-  - V.   Deterministic and Reversible Design
-Added sections:
-  - Technology and Platform Constraints
-  - Workflow and Quality Gates
-  - Governance (placeholder replaced with concrete rules)
-Removed sections: none
-Deferred TODOs:
-  - TODO(RATIFICATION_DATE): the adoption date is set when the first ratified
-    version merges.
--->
-
 # 🧭 harry-potter Constitution
 
 ## Core Principles
@@ -130,4 +106,4 @@ MUST state its compliance with these principles and justify any deviation;
 unresolved violations block merge. This constitution takes effect for the version
 whose ratification date is recorded below.
 
-**Version**: 1.0.0 | **Ratified**: TODO(RATIFICATION_DATE) | **Last Amended**: 2026-12-09
+**Version**: 1.0.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-09
