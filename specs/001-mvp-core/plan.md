@@ -30,8 +30,11 @@ behaviour is proven twice: golden-fixture unit tests on any platform, and a
 
 ## 🧰 Technical Context
 
-**Language/Version**: Go 1.27.4, as declared in `go.mod`. No cgo and no
-interpreted runtime on the target host.
+**Language/Version**: Go 1.27.4, as declared in `go.mod`. The release binary is
+built with `CGO_ENABLED=0`, so it is pure Go, links no C library and
+cross-compiles to FreeBSD without a C toolchain. Test runs enable cgo because
+the race detector requires it, so "no cgo" constrains the release build only.
+There is no interpreted runtime on the target host.
 
 **Primary Dependencies**: the Go standard library, `spf13/cobra` 1.8.1 and
 `spf13/viper` 1.19.0, all already present. Phase 1 adds no new module
@@ -41,7 +44,7 @@ rendered by this project, not by a library.
 
 **Storage**: OpenZFS datasets under `zfs.dataset` (default `zroot/azkaban`) for
 images and jail clones, plus JSON state under `data_dir` (default
-`/var/db/harry-potter`). No database, no cgo, no daemon.
+`/var/db/harry-potter`). No database, no daemon and no cgo in the release build.
 
 **Testing**: `go test -race` with a fake `CommandRunner`, golden fixtures under
 `testdata/`, a per-package 100% coverage gate, and E2E in a FreeBSD 14.5
@@ -56,16 +59,21 @@ provides isolated amd64 E2E; one direct hardware run happens at the phase exit.
 **Project Type**: single-project CLI, rooted at `main.go` with `command/` and
 `internal/`.
 
+**Vocabulary**: cross-cutting FreeBSD, ZFS, firewall and Go terms are defined in
+[GLOSSARY.md](../../GLOSSARY.md); the sections below use them without repeating
+the definitions.
+
 **Performance Goals**: a published port is reachable within 5 seconds of `run`
 returning and refused within 5 seconds of `stop` or `rm` (SC-004); the default
 stop timeout is 10 seconds; `host-setup` and a repeated `pull` of the same
 digest are idempotent and change nothing on the second run (SC-005).
 
-**Constraints**: root-privileged, no daemon, no cgo, no shell interpolation of
-untrusted values, 100% statement coverage per package excluding `main.go`,
-generated code and `osExecRunner`, British English prose, and emoji headings at
-levels 1 to 3. State files are `0600` in a `0700` directory. `/etc/pf.conf`
-and `/etc/jail.conf` are never edited.
+**Constraints**: root-privileged, no daemon, a pure-Go release build
+(`CGO_ENABLED=0`), no shell interpolation of untrusted values, 100% statement
+coverage per package excluding `main.go`, generated code and `osExecRunner`,
+British English prose, and emoji headings at levels 1 to 3. State files are
+`0600` in a `0700` directory. `/etc/pf.conf` and `/etc/jail.conf` are never
+edited.
 
 **Scale/Scope**: one host, one operator, tens of jails, small state, and no
 concurrent orchestration beyond the state lock. Volumes, resource limits,

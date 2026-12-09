@@ -58,6 +58,10 @@ the Docker comparison is the point. The configured dataset root is
 `zroot/azkaban`, with `potions/` and `jails/<jail-id>` beneath it, so the
 layout does not repeat the `jails` noun.
 
+Cross-cutting FreeBSD, ZFS, firewall and Go vocabulary — such as *dataset*,
+*anchor* and *cgo* — is defined in [GLOSSARY.md](../../GLOSSARY.md); this
+section records only the naming contract.
+
 ## 🎭 User Scenarios and Testing
 
 ### 👤 User Story 1 — Prepare a host safely (Priority: P1)
