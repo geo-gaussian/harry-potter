@@ -30,7 +30,9 @@ running its workflow, but is not required for the checks.
 
 Project-owned shell programs live in standalone files, normally under
 `scripts/`, and the Makefile and CI call them by path. Do not add multi-line
-shell to Make recipes or workflow `run:` blocks.
+shell to Make recipes or workflow `run:` blocks. The current helpers are
+`scripts/build.sh`, `scripts/install.sh`, `scripts/uninstall.sh` and
+`scripts/check-fmt.sh`.
 
 Use the smallest relevant checks during development and run the applicable
 checks before submitting changes. Race-enabled checks require a supported Go
