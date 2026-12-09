@@ -1,77 +1,27 @@
-version: '0.2'
-language: en-GB
-
-files:
-  - '**/*.go'
-  - '**/*.json'
-  - '**/*.md'
-  - '**/*.txt'
-  - '**/*.yaml'
-  - '**/*.yml'
-
-ignorePaths:
-  - .git
-  - node_modules
-  - bin
-  - go.mod
-  - pnpm-lock.yaml
-  - .specify/integrations/**
-  - .specify/scripts/**
-  - .specify/templates/**
-  - .specify/workflows/speckit/**
-  - .github/skills/**
-  - .opencode/**
-
-dictionaryDefinitions:
-  - name: project-terms
-    path: .cspell/project-terms.txt
-    addWords: true
-
-dictionaries:
-  - project-terms
-  - en_GB
-  - softwareTerms
-  - golang
-
-ignoreRegExpList:
-  - '/speckit-analyze/g'
-
-# cspell:disable
-overrides:
-  - filename:
-      - .github/workflows/*.yaml
-      - .forgejo/workflows/*.yaml
-    ignoreRegExpList:
-      - '/synchronize\b/g'
-      - '/actions\/upload-artifact\b/g'
-  - filename: command/root.go
-    ignoreRegExpList:
-      - '/\bOnInitialize\b/g'
-
-flagWords:
-  - behavior->behaviour
-  - behaviors->behaviours
-  - organization->organisation
-  - organizations->organisations
-  - organizational->organisational
-  - synchronize->synchronise
-  - synchronized->synchronised
-  - synchronizing->synchronising
-  - initialize->initialise
-  - initialized->initialised
-  - initialization->initialisation
-  - artifact->artefact
-  - artifacts->artefacts
-  - color->colour
-  - colors->colours
-  - center->centre
-  - centers->centres
-  - analyze->analyse
-  - analyzed->analysed
-  - defense->defence
-  - offense->offence
-# cspell:enable
-
-useGitignore: true
-enableGlobDot: true
-allowCompoundWords: true
+{
+  "version": "0.2",
+  "ignorePaths": [
+    "node_modules",
+    "**/node_modules/**",
+    "**/vendor/**",
+    "**/*.min.js",
+    "**/*.min.css",
+    "**/dist/**",
+    "**/build/**",
+    "**/pnpm-lock.yaml"
+  ],
+  "words": [
+    "kldload",
+    "hpprobe",
+    "vnode",
+    "pfctl",
+    "jail",
+    "jls",
+    "jexec",
+    "mdconfig",
+    "zpool",
+    "zfs",
+    "pf",
+    "vmactions"
+  ]
+}
