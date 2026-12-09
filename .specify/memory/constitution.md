@@ -1,64 +1,133 @@
-# [PROJECT_NAME] Constitution
+<!--
+Sync Impact Report
+==================
+Version change: unversioned template scaffold → 1.0.0
+Bump rationale: initial adoption of a complete constitution. Treated as MAJOR
+  because the scaffold defined no principles, so no compatible increment exists.
 
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+Modified principles: none (no prior ratified principles)
+Added principles:
+  - I.   Host Safety First
+  - II.  Every Host Interaction Behind a Testable Seam
+  - III. Evidence Over Assertion (NON-NEGOTIABLE)
+  - IV.  Specification Before Implementation
+  - V.   Deterministic and Reversible Design
+Added sections:
+  - Technology and Platform Constraints
+  - Workflow and Quality Gates
+  - Governance (placeholder replaced with concrete rules)
+Removed sections: none
+Deferred TODOs:
+  - TODO(RATIFICATION_DATE): the adoption date is set when the first ratified
+    version merges.
+-->
+
+# 🧭 harry-potter Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
+### 🛡️ I. Host Safety First
 
-<!-- Example: I. Library-First -->
+The host is never left broken. All `pf` rules MUST be written only inside the
+`harry-potter` anchor, and tooling MUST NOT modify `/etc/pf.conf`. Commands that
+change host state MUST be idempotent where the operation permits it and MUST
+report what they would change before changing it. Teardown MUST release every
+resource that start-up allocated — clone, address and rules — and MUST tolerate
+partially created resources through bounded retries. Privileged or destructive
+tests MUST NOT run on a developer's host, against production datasets or
+against the live ruleset; they run only in an isolated FreeBSD environment.
 
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organisational-only libraries -->
+*Rationale*: the CLI runs as root on infrastructure the operator depends on, so
+a firewall or dataset mistake can cost access to the host itself.
 
-### [PRINCIPLE_2_NAME]
+### 🧩 II. Every Host Interaction Behind a Testable Seam
 
-<!-- Example: II. CLI Interface -->
+Business logic MUST NOT invoke host tools directly. `zfs`, `jail`, `jexec`,
+`jls` and `pfctl` are reached only through the `ZFSManager`, `JailManager`,
+`NetworkManager` and `StateStore` interfaces, over a `CommandRunner` that
+receives separate arguments and returns stdout, stderr and an exit code.
+Commands MUST stay thin: parse, validate, delegate, render. User input, image
+content and `Jailfile` content MUST NOT be interpolated into a shell.
 
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+*Rationale*: all real behaviour is FreeBSD-only while development is not, so
+these seams are what make the work verifiable off-host.
 
-### [PRINCIPLE_3_NAME]
+### ✅ III. Evidence Over Assertion (NON-NEGOTIABLE)
 
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
+Every package, including adapters, MUST meet 100% statement coverage; only
+`main.go`, generated code and the thin `osExecRunner` wrapper are excluded. New
+or changed executable behaviour MUST come with focused tests, including failure
+cases. Adapter tests MUST replay golden fixtures captured from a real FreeBSD
+host, each stamp recording the release and the generating command. E2E is the
+source of truth: a unit test that passes while E2E fails is a defect in the unit
+test. No capability may be documented, claimed or closed as complete without
+verification, and unverified platform gaps MUST be reported rather than implied.
 
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+*Rationale*: coverage and E2E are the only defence against characterisation
+tests that assert what the code happens to do instead of what it must do.
 
-### [PRINCIPLE_4_NAME]
+### 📐 IV. Specification Before Implementation
 
-<!-- Example: IV. Integration Testing -->
+Each phase MUST have a reviewed specification under `specs/` before
+implementation; the BRD records intent and acceptance criteria, not proof that a
+capability exists. Work MUST stay within the current phase, and later-phase
+behaviour MUST NOT be pulled forward without a reviewed specification.
+Behaviour-changing work follows specify → plan → tasks → implement with review at
+the specification and plan gates. Where a phase simplifies a long-term design,
+the specification MUST record the simplification and its migration path so that
+it is reversible rather than silent.
 
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### 🔁 V. Deterministic and Reversible Design
 
-### [PRINCIPLE_5_NAME]
+Identical inputs MUST produce identical outputs and identical build-layer
+hashes. Canonical identity MUST live in the state store; on-disk names are
+derived, escaped representations that record their encoding version so that the
+mapping can be migrated without losing data. State MUST be JSON written
+atomically, and a database or `cgo` dependency MUST NOT be introduced without
+evidence that JSON is insufficient. Simplicity wins: no daemon, no unnecessary
+dependency and no abstraction without a second implementation on the horizon.
 
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
+## ⚙️ Technology and Platform Constraints
 
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+The deliverable is a single Go binary (Go 1.22 or later) that runs on a base
+FreeBSD `14.5-RELEASE` installation on `amd64` or `arm64` without Python, Perl or
+third-party packages. CI MUST cross-compile both architectures and run a FreeBSD
+E2E job. The CLI runs as root and MUST NOT be installed setuid or setgid, and
+state files MUST NOT be world-readable. Downloaded archives MUST be verified
+against recorded checksums and MUST fail closed. Secrets and host-specific data
+MUST NOT appear in source, logs, examples, fixtures or state.
 
-## [SECTION_2_NAME]
+## 🔄 Workflow and Quality Gates
 
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
-
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
-
-## [SECTION_3_NAME]
-
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
-
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+Commit subjects and pull request titles take the form
+`HP-NNN: <Gerund phrase>`, in British spelling, within 72 characters and without
+a trailing full stop. Pull requests and issues MUST use the matching `.github/`
+template with its sections and checklists intact. Project-authored prose is
+British English, and every heading at levels 1 to 3 begins with a relevant
+emoji; headings and filenames a managed tool requires verbatim are preserved.
+`make check-spelling`, `check-fmt`, `vet`, `test` and `coverage` are the
+applicable gates, and `gofmt` formatting is mandatory. Golden-fixture refreshes
+MUST land together with the updated version stamp in the same reviewed change.
+Errors MUST surface explicitly, and documentation MUST be updated whenever
+verified behaviour changes.
 
 ## Governance
 
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
+This constitution governs how work is done on this repository; `BRD.md` and the
+reviewed specifications govern what behaviour is required. Where the two
+appear to conflict, the specification decides behaviour and this constitution
+decides process, and the conflict MUST be raised rather than silently resolved.
+`AGENTS.md` and `DEVELOPMENT.md` carry day-to-day guidance and MUST stay
+consistent with this document.
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+Amendments are proposed by pull request against
+`.specify/memory/constitution.md`, reviewed by a maintainer, and carry an updated
+version line; the temporary Sync Impact Report comment MUST be removed before
+the amendment merges. Version numbers follow semantic versioning: MAJOR for a
+removed or redefined principle, MINOR for a new principle or materially expanded
+guidance, PATCH for clarifications that change no obligation. Every pull request
+MUST state its compliance with these principles and justify any deviation;
+unresolved violations block merge. This constitution takes effect for the version
+whose ratification date is recorded below.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: TODO(RATIFICATION_DATE) | **Last Amended**: 2026-12-09
