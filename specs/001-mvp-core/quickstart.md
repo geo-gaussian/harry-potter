@@ -20,7 +20,7 @@ that must pass before the phase exits. It is not an implementation guide.
 - A dedicated test pool or a file-backed pool for E2E, never production
   datasets.
 - Outbound HTTPS access to the configured FreeBSD mirror.
-- Go 1.22, Node.js 24 and pnpm 12.21.0 for the checks, per
+- Go 1.27.4, Node.js 24 and pnpm 12.21.0 for the checks, per
   [DEVELOPMENT.md](../../DEVELOPMENT.md).
 
 For an isolated run, use the `vmactions` guest or the bhyve guest described in

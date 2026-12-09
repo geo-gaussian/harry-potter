@@ -30,7 +30,7 @@ behaviour is proven twice: golden-fixture unit tests on any platform, and a
 
 ## 🧰 Technical Context
 
-**Language/Version**: Go 1.22, as declared in `go.mod`. No cgo and no
+**Language/Version**: Go 1.27.4, as declared in `go.mod`. No cgo and no
 interpreted runtime on the target host.
 
 **Primary Dependencies**: the Go standard library, `spf13/cobra` 1.8.1 and
