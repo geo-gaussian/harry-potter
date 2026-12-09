@@ -65,7 +65,7 @@ dependency and no abstraction without a second implementation on the horizon.
 
 ## ⚙️ Technology and Platform Constraints
 
-The deliverable is a single Go binary (Go 1.22 or later) that runs on a base
+The deliverable is a single Go binary (Go 1.27 or later) that runs on a base
 FreeBSD `14.5-RELEASE` installation on `amd64` or `arm64` without Python, Perl or
 third-party packages. CI MUST cross-compile both architectures and run a FreeBSD
 E2E job. The CLI runs as root and MUST NOT be installed setuid or setgid, and
@@ -106,4 +106,4 @@ MUST state its compliance with these principles and justify any deviation;
 unresolved violations block merge. This constitution takes effect for the version
 whose ratification date is recorded below.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-09
+**Version**: 1.1.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-09
