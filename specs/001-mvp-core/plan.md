@@ -147,6 +147,7 @@ internal/
 ├── image/                   # Mirror resolution, download, checksum, extraction
 └── lifecycle/               # run, ps, exec, stop, rm, pull and reconcile services
 
+e2e/                         # End-to-end scenarios and the FreeBSD harness
 scripts/                     # POSIX programs invoked by the Makefile and CI
 testdata/                    # Golden fixtures with provenance, per package
 ```
