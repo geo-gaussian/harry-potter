@@ -73,39 +73,28 @@ structured output and a daemon are out of scope.
 
 ## 🏛️ Constitution Check
 
-*Gate: must pass before Phase 0 research. Re-checked after Phase 1 design.*
+*Gate: satisfied before Phase 0 research and re-checked after Phase 1 design.*
 
-The bundled `.specify/memory/constitution.md` is an unapproved template: every
-principle, section and governance field is still a placeholder, and
-[DEVELOPMENT.md](../../DEVELOPMENT.md) states that its placeholders are not
-approved project policy. No ratified constitution gate exists to evaluate, and
-this plan does not treat the placeholders as binding.
+[.specify/memory/constitution.md](../../.specify/memory/constitution.md) now
+holds a ratified constitution: version 1.0.0, ratified 2026-12-09. An earlier
+draft of this section recorded that no ratified gate existed; that observation
+no longer applies. This plan and [tasks.md](./tasks.md) were drafted before
+ratification, so the gate is applied now, with no reordering of work required.
 
-The governing rules for this phase are therefore:
-
-- [AGENTS.md](../../AGENTS.md) — working approach, verification and
-  documentation rules;
-- [DEVELOPMENT.md](../../DEVELOPMENT.md) — checks, the coverage gate, the
-  fixture procedure and the spec-driven workflow;
-- [SECURITY.md](../../SECURITY.md) — privilege, isolation and reporting policy;
-- [BRD.md](../../BRD.md) — the phased requirements baseline;
-- [spec.md](./spec.md) — the Phase 1 contract, including the resolved decisions
-  OD-1 to OD-10.
-
-Applied as gates, every one passes:
-
-| Gate | Result |
+| Principle | Result |
 | :--- | :--- |
-| Every host command goes through `CommandRunner` with separate arguments (FR-060) | Satisfied by the package layout; no business logic imports `os/exec`. |
-| 100% per-package statement coverage (FR-064) | Satisfied by fake-runner adapters, golden fixtures and a CI gate; the only exclusions are `main.go`, generated code and `osExecRunner`. |
-| Golden fixtures stamped with version and command (FR-065) | Satisfied by the `testdata/` provenance format in [research.md](./research.md). |
-| E2E on a real FreeBSD environment (FR-066) | Satisfied by `vmactions`, bhyve and the phase-exit hardware run. |
-| Root-only, no setuid, no secrets in output (FR-061, FR-062) | Satisfied by an early privilege check, `0600` state and no environment echoing. |
-| Emoji headings and British English | Enforced by review and `make check-spelling`. |
+| **I. Host Safety First** | `host-setup` is idempotent, supports `--dry-run` and never edits `/etc/pf.conf` (FR-006, FR-007, FR-008); redirects are written only inside the `harry-potter` anchor and a per-jail sub-anchor (FR-043, T026, T066); `stop` and `rm` release the address and rules with bounded retries (T057–T059); privileged E2E runs only on a file-backed pool in an isolated guest (T087). |
+| **II. Every Host Interaction Behind a Testable Seam** | `CommandRunner`, `ZFSManager`, `JailManager`, `NetworkManager` and `StateStore` are defined before any user-story work (T005–T010); every `zfs`, `jail`, `jexec`, `jls` and `pfctl` call sits in an adapter and passes arguments separately (FR-060). |
+| **III. Evidence Over Assertion (NON-NEGOTIABLE)** | The per-package coverage gate is in place before features (T001) and audited at the end (T092); each behaviour task carries failure-case tests; adapters replay fixtures stamped with release and command (T003, T020–T022, T091); E2E, including failure injection, is the source of truth (T087–T090). |
+| **IV. Specification Before Implementation** | [spec.md](./spec.md) resolves OD-1 to OD-10 and this plan precedes the task list; scope is Phase 1 only; the Phase 1 addressing simplification is recorded as `Jail.network_mode` in [data-model.md](./data-model.md), with the Phase 4 migration path. |
+| **V. Deterministic and Reversible Design** | State is JSON replaced atomically under a lock (T013); image identity is canonical in the store with escaped, versioned dataset names (T015, T085); the plan adds no `cgo` dependency, database or daemon. |
 
-No violation needs a complexity exception. If `/speckit-constitution` later
-ratifies real principles, this section is re-evaluated before tasks are
-generated.
+The detailed working rules remain in [AGENTS.md](../../AGENTS.md),
+[DEVELOPMENT.md](../../DEVELOPMENT.md), [SECURITY.md](../../SECURITY.md) and
+[BRD.md](../../BRD.md); the constitution governs how the work is done, and the
+table above records that this plan complies with it.
+
+No principle is violated, so no complexity exception is recorded.
 
 ## 📁 Project Structure
 
