@@ -2,7 +2,7 @@
 
 ## 🧰 Setup
 
-Install Git, Make, and Go 1.22 or later, as specified by `go.mod`. Build from
+Install Git, Make, and Go 1.27.4, as specified by `go.mod`. Build from
 the repository root with `make build`. This writes `bin/harry-potter`, which
 is currently tracked; building may therefore modify a tracked file.
 
