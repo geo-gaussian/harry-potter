@@ -263,10 +263,12 @@ runs a single foreground process and stops the jail when that process exits.
 
 ## 🔧 Configuration
 
-The CLI attempts to read `~/.harry-potter/config.yaml` on startup. The
-following illustrates proposed settings; the scaffold does not yet apply them
-to jail operations. ZFS is required for the planned runtime, so `zfs.enabled`
-is not intended to be disabled:
+The CLI reads `~/.harry-potter/config.yaml` on startup and refuses to run when
+the file is invalid. Settings resolve as command-line flag, `HARRY_POTTER_*`
+environment variable, configuration file, built-in default. The following
+illustrates the settings; the scaffold does not yet apply them to jail
+operations. ZFS is required for the planned runtime, so `zfs.enabled` is not
+intended to be disabled:
 
 ```yaml
 data_dir: /var/db/harry-potter
@@ -279,8 +281,8 @@ zfs:
 
 network:
   # Dedicated loopback for jail addressing.
-  jail_interface: lo1
-  jail_subnet: 10.0.0.0/24
+  loopback_interface: lo1
+  loopback_subnet: 10.0.0.0/24
   # Host NIC used by pf redirects; never used for jail addressing.
   external_interface: em0
 
@@ -288,9 +290,6 @@ templates:
   dir: /var/db/harry-potter/templates
   mirror: https://download.freebsd.org/releases
 ```
-
-The plan settles the final network keys; the scaffold's current
-`default_interface` and `default_subnet` settings are replaced by these.
 
 Pass a custom path with the global `--config` flag.
 

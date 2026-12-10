@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/geo-gaussian/harry-potter/internal/config"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )
@@ -42,12 +43,14 @@ func initConfig() {
 	} else {
 		home, err := os.UserHomeDir()
 		cobra.CheckErr(err)
-		viper.AddConfigPath(filepath.Join(home, ".harry-potter"))
+		viper.AddConfigPath(filepath.Join(home, config.DefaultConfigDir))
 		viper.SetConfigType("yaml")
 		viper.SetConfigName("config")
 	}
-	viper.AutomaticEnv()
 	_ = viper.ReadInConfig()
+
+	_, err := config.Load(viper.GetViper())
+	cobra.CheckErr(err)
 }
 
 func binaryName() string {
