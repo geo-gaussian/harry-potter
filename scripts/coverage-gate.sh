@@ -76,7 +76,7 @@ function is_generated(path,   local, line) {
   return 0
 }
 
-FNR == NR {
+FILENAME == ARGV[1] {
   # go tool cover -func output: file:line:\tfunction\tpercentage
   if ($1 == "total:") {
     next
