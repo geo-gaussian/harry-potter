@@ -29,6 +29,17 @@ design. Coding agents should also follow [AGENTS.md](./AGENTS.md).
   their sections and checklist items instead of replacing them with a
   free-form body.
 
+### 📬 Pull Request Lifecycle
+
+Every pull request starts as a draft and stays there until its documentation
+audit passes. The audit is defined in [DEVELOPMENT.md](./DEVELOPMENT.md): links
+resolve, commands and versions match the repository, claims are current and
+prose follows the style rules.
+
+If review requests changes, convert the pull request back to a draft before
+editing, then repeat the audit before marking it ready again. Only the
+maintainer merges.
+
 ## 📝 Style and Review
 
 Project-authored Markdown uses British English, and every heading at levels 1

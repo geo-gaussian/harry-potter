@@ -22,6 +22,7 @@ running its workflow, but is not required for the checks.
 | --- | --- |
 | `make check-spelling` | Check project-authored files for British English spelling. |
 | `make check-fmt` | Check Go formatting without modifying files. |
+| `make check-yaml-ext` | Reject project-authored YAML files that use `.yml`. |
 | `make vet` | Run `go vet ./...`. |
 | `make test` | Run Go tests with the race detector. |
 | `make coverage` | Run race-enabled tests and write `coverage.out`. |
@@ -31,16 +32,17 @@ running its workflow, but is not required for the checks.
 Project-owned shell programs live in standalone files, normally under
 `scripts/`, and the Makefile and CI call them by path. Do not add multi-line
 shell to Make recipes or workflow `run:` blocks. The current helpers are
-`scripts/build.sh`, `scripts/install.sh`, `scripts/uninstall.sh` and
-`scripts/check-fmt.sh`.
+`scripts/build.sh`, `scripts/install.sh`, `scripts/uninstall.sh`,
+`scripts/check-fmt.sh` and `scripts/check-yaml-ext.sh`.
 
 Use the smallest relevant checks during development and run the applicable
 checks before submitting changes. Race-enabled checks require a supported Go
-platform and C toolchain. GitHub CI runs spelling, formatting, vet, coverage,
-and FreeBSD cross-builds on Ubuntu; the Forgejo workflow runs analogous jobs on
-its configured runner. Neither workflow currently runs FreeBSD jail
-integration tests. Test privileged or destructive behaviour only in an
-isolated FreeBSD environment, and report any platform coverage not performed.
+platform and C toolchain. GitHub CI runs spelling, formatting, YAML extension,
+vet and coverage checks, and FreeBSD cross-builds on Ubuntu; the Forgejo
+workflow runs analogous jobs on its configured runner. Neither workflow
+currently runs FreeBSD jail integration tests. Test privileged or destructive
+behaviour only in an isolated FreeBSD environment, and report any platform
+coverage not performed.
 
 Coverage is reported and uploaded. From Phase 1, CI enforces 100% statement
 coverage per package, including adapters; only `main.go`, generated code and
@@ -71,9 +73,9 @@ git config --local core.hooksPath .githooks
 ```
 
 This replaces any existing local `core.hooksPath`. The hook checks spelling,
-formatting, vet, and race-enabled tests against the working tree, not just
-staged files. It can be bypassed with Git's `--no-verify`; CI remains a
-separate check.
+formatting, YAML extensions, vet, and race-enabled tests against the working
+tree, not just staged files. It can be bypassed with Git's `--no-verify`; CI
+remains a separate check.
 
 The spelling configuration checks Go, Markdown, JSON, text, YAML, and other
 recognised text files. Managed Spec Kit scripts, templates, workflows, and
@@ -97,6 +99,34 @@ pushes and restricts deletion for `refs/tags/spike/**`, so archived evidence is
 read-only while remaining browsable and cloneable. The ruleset is policy, not a
 seal: repository administrators can change or remove it, so the conclusion and
 the supporting output also belong in the issue.
+
+## 📬 Pull Request Lifecycle
+
+Every pull request is opened as a draft. It becomes ready for review only after
+a documentation audit, and a pull request that needs changes returns to draft
+before anything is edited.
+
+### 🔍 Documentation Audit
+
+Work through the affected surfaces and fix whatever the change made stale:
+
+- Links: every relative link and anchor resolves.
+- Commands: examples match the Makefile, `scripts/` and the CI workflows.
+- Versions: the Go version, FreeBSD release and tool versions match the
+  repository files.
+- Claims: statements describe verified behaviour, and nothing is called
+  implemented or complete without evidence.
+- Scope: the BRD phase, specification and architecture still describe the
+  change accurately.
+- Style: British English, emoji headings, `.yaml` for project-authored YAML,
+  and a passing `make check-spelling`.
+
+Record the audit in the pull request body, and repeat it after any further
+change.
+
+Project-authored YAML files use the `.yaml` extension. `make check-yaml-ext`
+enforces this; managed Spec Kit assets and archived evidence keep their upstream
+filenames.
 
 ## 📝 Documentation Style
 

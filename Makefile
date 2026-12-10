@@ -3,7 +3,7 @@ ALIASES    := hp harry potter
 MODULE     := github.com/geo-gaussian/harry-potter
 DESTDIR    ?= /usr/local/bin
 
-.PHONY: build clean install uninstall lint vet fmt check-fmt check-spelling test coverage tidy
+.PHONY: build clean install uninstall lint vet fmt check-fmt check-yaml-ext check-spelling test coverage tidy
 
 build:
 	@scripts/build.sh "$(MODULE)" "bin/$(BINARY)"
@@ -31,6 +31,9 @@ fmt:
 
 check-fmt:
 	@scripts/check-fmt.sh
+
+check-yaml-ext:
+	@scripts/check-yaml-ext.sh
 
 check-spelling:
 	pnpm run lint:spelling

@@ -94,14 +94,23 @@ a trailing full stop. Pull requests and issues MUST use the matching `.github/`
 template with its sections and checklists intact. Project-authored prose is
 British English, and every heading at levels 1 to 3 begins with a relevant
 emoji; headings and filenames a managed tool requires verbatim are preserved.
-`make check-spelling`, `check-fmt`, `vet`, `test` and `coverage` are the
-applicable gates, and `gofmt` formatting is mandatory. Golden-fixture refreshes
+`make check-spelling`, `check-fmt`, `check-yaml-ext`, `vet`, `test` and
+`coverage` are the applicable gates, and `gofmt` formatting is mandatory.
+Golden-fixture refreshes
 MUST land together with the updated version stamp in the same reviewed change.
 Errors MUST surface explicitly, and documentation MUST be updated whenever
 verified behaviour changes. Spike and investigation work MUST be preserved as
 an annotated `spike/` tag, protected against updates and deletion, and published
 as a release carrying its output; a scratch branch is deleted only after that
 evidence is recorded.
+
+Agents MUST open pull requests as drafts and MUST NOT mark one ready for review
+until they have audited the documentation for relevance, currency and
+consistency, including links, commands, versions and claims. When review
+requests changes, the pull request MUST return to draft before the changes are
+made, and the audit MUST be repeated before it is marked ready again.
+Project-authored YAML files MUST use the `.yaml` extension; managed Spec Kit
+assets and archived evidence keep their upstream filenames.
 
 ## ⚖️ Governance
 
