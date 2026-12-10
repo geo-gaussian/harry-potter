@@ -59,8 +59,8 @@ jobs:
       - name: Verify dependencies
         run: go mod verify
 
-      - name: Run tests with coverage
-        run: make coverage
+      - name: Run tests with the per-package coverage gate
+        run: make coverage-gate
 
       - name: Upload coverage to Codecov
         uses: https://codeberg.org/geo-gaussian/codecov-action@main

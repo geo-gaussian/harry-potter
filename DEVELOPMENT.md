@@ -26,6 +26,7 @@ running its workflow, but is not required for the checks.
 | `make vet` | Run `go vet ./...`. |
 | `make test` | Run Go tests with the race detector. |
 | `make coverage` | Run race-enabled tests and write `coverage.out`. |
+| `make coverage-gate` | Run the tests and fail when any included package is below 100% statement coverage. |
 | `make build` | Build the binary for the current host. |
 | `make lint` | Run `golangci-lint`; requires it to be installed separately. |
 
@@ -33,7 +34,8 @@ Project-owned shell programs live in standalone files, normally under
 `scripts/`, and the Makefile and CI call them by path. Do not add multi-line
 shell to Make recipes or workflow `run:` blocks. The current helpers are
 `scripts/build.sh`, `scripts/install.sh`, `scripts/uninstall.sh`,
-`scripts/check-fmt.sh` and `scripts/check-yaml-ext.sh`.
+`scripts/check-fmt.sh`, `scripts/check-yaml-ext.sh` and
+`scripts/coverage-gate.sh`.
 
 Use the smallest relevant checks during development and run the applicable
 checks before submitting changes. Race-enabled checks require a supported Go
@@ -44,9 +46,11 @@ currently runs FreeBSD jail integration tests. Test privileged or destructive
 behaviour only in an isolated FreeBSD environment, and report any platform
 coverage not performed.
 
-Coverage is reported and uploaded. From Phase 1, CI enforces 100% statement
-coverage per package, including adapters; only `main.go`, generated code and
-the `osExecRunner` wrapper are excluded. Do not satisfy the gate with a single
+Coverage is reported and uploaded. From Phase 1, CI runs `make coverage-gate`
+and fails when any package is below 100% statement coverage, including
+adapters; only `main.go`, generated code and the `osExecRunner` wrapper are
+excluded. The exclusion list lives in `scripts/coverage-gate.sh` and is
+reviewed with any change. Do not satisfy the gate with a single
 repository-wide percentage.
 
 Adapter tests replay golden fixtures under `testdata/`, captured from a real
