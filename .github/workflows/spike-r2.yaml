@@ -1,0 +1,35 @@
+name: R-2 loopback persistence probe
+
+on:
+  push:
+    branches: [hp-057/rc-conf-persistence]
+
+jobs:
+  probe:
+    name: Probe the FreeBSD guest
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+
+      - name: Start FreeBSD 14.5
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: "14.5"
+          sync: rsync
+
+      - name: Write the rc.conf.d candidate and apply live
+        shell: freebsd {0}
+        run: sh ./scripts/spike-r2.sh prepare rc-conf-d-harry-potter
+
+      - name: Reboot the guest
+        shell: freebsd {0}
+        continue-on-error: true
+        run: sh ./scripts/spike-r2.sh reboot
+
+      - name: Wait for the guest to come back
+        run: sleep 90
+
+      - name: Verify after boot
+        shell: freebsd {0}
+        run: sh ./scripts/spike-r2.sh verify
