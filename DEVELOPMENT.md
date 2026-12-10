@@ -35,7 +35,8 @@ Project-owned shell programs live in standalone files, normally under
 shell to Make recipes or workflow `run:` blocks. The current helpers are
 `scripts/build.sh`, `scripts/install.sh`, `scripts/uninstall.sh`,
 `scripts/check-fmt.sh`, `scripts/check-yaml-ext.sh` and
-`scripts/coverage-gate.sh`.
+`scripts/coverage-gate.sh`. The isolated FreeBSD environment is managed by
+`scripts/test-env.sh`, described below.
 
 Use the smallest relevant checks during development and run the applicable
 checks before submitting changes. Race-enabled checks require a supported Go
@@ -65,8 +66,38 @@ FreeBSD host. To refresh them:
 4. Run `make test` and the E2E suite. E2E is the source of truth: a unit test
    that passes while E2E fails is a defect in the unit test.
 
-Privileged runs use a dedicated file-backed pool and a test `pf` anchor on the
-FreeBSD test host, never production datasets or the live ruleset.
+## 🧪 FreeBSD Test Environment
+
+Privileged runs use an isolated FreeBSD guest with a dedicated file-backed pool
+and test `pf` anchor, never production datasets or the live ruleset.
+`scripts/test-env.sh` manages the reproducible part:
+
+```sh
+scripts/test-env.sh setup
+scripts/test-env.sh verify
+scripts/test-env.sh status
+scripts/test-env.sh teardown
+```
+
+The script refuses to run outside FreeBSD, refuses a pool that does not start
+with `hp-test`, refuses a dataset outside that pool and refuses an anchor that
+does not start with `harry-potter/test`. The defaults are pool `hp-test`,
+dataset `hp-test/azkaban`, image `/tmp/harry-potter-test.img`, size `2g` and
+anchor `harry-potter/test`. Override them with `HP_TEST_POOL`,
+`HP_TEST_DATASET`, `HP_TEST_IMAGE`, `HP_TEST_DISK_SIZE` and `HP_TEST_ANCHOR`.
+It writes `/var/run/harry-potter-test.env` so `teardown` can detach the
+`md(4)` device.
+
+The script does not edit `/etc/pf.conf` and does not enable `pf` unless
+`HP_TEST_MANAGE_PF=1`; with that flag it loads a harmless rule into the
+dedicated test anchor and removes it on teardown. The anchor is not referenced
+by `pf.conf`, so it cannot change production filtering.
+
+The operator still has to prepare the isolated host: upgrade to
+`14.5-RELEASE`, retain the previous boot environment and document the rollback,
+create the bhyve guest, add the `harry-potter` anchor to `pf.conf` once and
+verify SSH afterwards, confirm console access, and point the test configuration
+at `hp-test`. The script is not a substitute for those host-specific steps.
 
 ## 🪝 Optional Git Hook
 
