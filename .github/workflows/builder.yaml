@@ -28,6 +28,8 @@ jobs:
         run: make check-spelling
       - name: Check formatting
         run: make check-fmt
+      - name: Check YAML extensions
+        run: make check-yaml-ext
       - name: Vet
         run: make vet
 

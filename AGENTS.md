@@ -19,6 +19,16 @@ relevant changes.
 - Preserve managed Spec Kit assets and their testing adaptation unless the task
   or a Spec Kit update requires changes. Do not treat scaffold commands or
   proposed architecture as implemented behaviour.
+- Open a pull request and stop there. Only the maintainer merges: never merge,
+  squash, rebase or otherwise land a pull request, and never push to `main`,
+  even when a session asks for it.
+- Open every pull request as a draft. Mark it ready for review only after the
+  documentation audit in [DEVELOPMENT.md](./DEVELOPMENT.md) passes. If review
+  requests changes, return it to draft before editing, then audit again before
+  marking it ready.
+- Archive spike and investigation evidence as a protected `spike/` tag and
+  release before deleting its branch, as described in
+  [DEVELOPMENT.md](./DEVELOPMENT.md).
 
 ## 🛠️ Implementation and Verification
 
@@ -40,6 +50,8 @@ relevant changes.
   `scripts/`, and invoke them by path. Do not embed multi-line scripts in
   workflows, Makefile recipes, CI configuration or Go source. Keep them
   POSIX-compatible; Spec Kit-managed scripts use Bash and are exempt.
+- Name project-authored YAML files with `.yaml`, never `.yml`. Managed Spec Kit
+  assets and archived evidence keep their upstream filenames.
 
 ## 📝 Documentation and Security
 

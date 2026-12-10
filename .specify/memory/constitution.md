@@ -94,11 +94,23 @@ a trailing full stop. Pull requests and issues MUST use the matching `.github/`
 template with its sections and checklists intact. Project-authored prose is
 British English, and every heading at levels 1 to 3 begins with a relevant
 emoji; headings and filenames a managed tool requires verbatim are preserved.
-`make check-spelling`, `check-fmt`, `vet`, `test` and `coverage` are the
-applicable gates, and `gofmt` formatting is mandatory. Golden-fixture refreshes
+`make check-spelling`, `check-fmt`, `check-yaml-ext`, `vet`, `test` and
+`coverage` are the applicable gates, and `gofmt` formatting is mandatory.
+Golden-fixture refreshes
 MUST land together with the updated version stamp in the same reviewed change.
 Errors MUST surface explicitly, and documentation MUST be updated whenever
-verified behaviour changes.
+verified behaviour changes. Spike and investigation work MUST be preserved as
+an annotated `spike/` tag, protected against updates and deletion, and published
+as a release carrying its output; a scratch branch is deleted only after that
+evidence is recorded.
+
+Agents MUST open pull requests as drafts and MUST NOT mark one ready for review
+until they have audited the documentation for relevance, currency and
+consistency, including links, commands, versions and claims. When review
+requests changes, the pull request MUST return to draft before the changes are
+made, and the audit MUST be repeated before it is marked ready again.
+Project-authored YAML files MUST use the `.yaml` extension; managed Spec Kit
+assets and archived evidence keep their upstream filenames.
 
 ## ⚖️ Governance
 
@@ -108,6 +120,12 @@ appear to conflict, the specification decides behaviour and this constitution
 decides process, and the conflict MUST be raised rather than silently resolved.
 `AGENTS.md` and `DEVELOPMENT.md` carry day-to-day guidance and MUST stay
 consistent with this document.
+
+Merge authority rests with the maintainer. Agents and automation MUST open a
+pull request and stop there: passing checks make a pull request ready for
+review, not complete. An agent MUST NOT merge, squash, rebase or otherwise land
+a pull request, and MUST NOT push to the default branch, even when a session
+asks it to.
 
 Amendments are proposed by pull request against
 `.specify/memory/constitution.md`, reviewed by a maintainer, and carry an updated
@@ -119,4 +137,4 @@ MUST state its compliance with these principles and justify any deviation;
 unresolved violations block merge. This constitution takes effect for the version
 whose ratification date is recorded below.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-09
+**Version**: 1.3.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-10

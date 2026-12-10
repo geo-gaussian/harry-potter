@@ -311,11 +311,12 @@ make lint    # golangci-lint (requires golangci-lint in PATH)
 make test    # race-enabled Go tests
 make coverage  # race-enabled tests with coverage.out
 make check-fmt   # verify Go formatting without modifying files
+make check-yaml-ext  # reject project-authored YAML files with a .yml extension
 make check-spelling  # British English spelling (requires Node.js and pnpm)
 ```
 
-The Makefile's `build`, `install`, `uninstall` and `check-fmt` targets delegate
-to POSIX programs under `scripts/`.
+The Makefile's `build`, `install`, `uninstall`, `check-fmt` and
+`check-yaml-ext` targets delegate to POSIX programs under `scripts/`.
 
 ## 📜 License
 

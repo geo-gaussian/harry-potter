@@ -1,6 +1,8 @@
 ## 📝 Summary
 
-<!-- Explain the change and link relevant issues or feature specifications. -->
+<!-- Open this pull request as a draft. Keep it in draft until the documentation
+audit below passes, then mark it ready for review. Explain the change and link
+relevant issues or feature specifications. -->
 
 ## 🧪 Testing
 
@@ -8,6 +10,7 @@
 result, and note any platform or test omissions. -->
 
 - [ ] Relevant tests added or updated, or not needed (explain above)
+- [ ] Documentation audited for relevance, currency and consistency
 
 ## 📋 Impact and Documentation
 

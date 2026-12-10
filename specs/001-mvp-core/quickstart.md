@@ -32,6 +32,7 @@ daily host.
 ```sh
 make check-spelling
 make check-fmt
+make check-yaml-ext
 make vet
 make test
 make coverage
