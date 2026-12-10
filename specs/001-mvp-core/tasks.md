@@ -18,14 +18,19 @@ and removal had no ticket.
 
 **Purpose**: tooling and test environment that every later task depends on.
 
-- [ ] T001 [P] Add the per-package 100% coverage gate to `Makefile` as a target
+**Progress**: T001 to T004 are complete and merged in PRs #73, #74 and #75.
+Ticking them records the scripted and documented work only: the tracking issues
+#3 (HP-004) and #7 (HP-008) remain open for the host-specific preparation and
+for the jail lifecycle suite wired in by T087.
+
+- [x] T001 [P] Add the per-package 100% coverage gate to `Makefile` as a target
       that invokes the POSIX helper at `scripts/coverage-gate.sh` (#8)
-- [ ] T002 [P] Document and script the isolated FreeBSD test environment,
+- [x] T002 [P] Document and script the isolated FreeBSD test environment,
       including the file-backed pool and test anchor, in `scripts/test-env.sh`
       (#3)
-- [ ] T003 [P] Create the `testdata/` layout and provenance format in
+- [x] T003 [P] Create the `testdata/` layout and provenance format in
       `testdata/README.md` (#9)
-- [ ] T004 [P] Add the `vmactions/freebsd-vm` E2E job skeleton to
+- [x] T004 [P] Add the `vmactions/freebsd-vm` E2E job skeleton to
       `.github/workflows/builder.yaml` and `.forgejo/workflows/builder.yaml`,
       invoking the probe and harness scripts under `scripts/` (#7)
 
