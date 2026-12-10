@@ -18,6 +18,7 @@ Linuxulator
 libxo
 mdconfig
 myapp
+netif
 nullfs
 pfctl
 pnpm

@@ -208,7 +208,7 @@ Phase 2 work (#45 to #48, #57) is explicitly excluded.
 | :--- | :--- | :--- |
 | `pf` rule text is the most fragile host interface | False E2E failures when the anchor reloads | Use per-jail sub-anchors, render rules deterministically, and review `pfctl` fixtures on a release change. |
 | Entry-point exit codes without a daemon | Exit status lost when the process ends | Record the status from inside the jail to a file under the jail root, then reconcile; validate in a spike (R-7). |
-| `lo1` aliases do not survive reboot | Jails unreachable after a reboot | Write an `/etc/rc.conf.d/harry-potter` snippet idempotently and apply it live (R-2). |
+| `lo1` aliases do not survive reboot | Jails unreachable after a reboot | Manage `cloned_interfaces` and `ifconfig_lo1_alias0` in a block in `/etc/rc.conf.d/netif` and apply them live (R-2). |
 | `base.txz` extraction safety and speed | Path escape or a slow pull | Validate every entry before writing; use the standard library or system `tar -xpf`; measure in a spike (R-9). |
 | FreeBSD-only syscalls in tests on macOS | Unit tests cannot race on the developer host | Keep host access behind `CommandRunner`; guard `syscall` use with build tags and cover it in E2E. |
 | 100% coverage with thin adapters | Gate pressure to add meaningless tests | Exclude only `main.go`, generated code and `osExecRunner`; test adapters through fixtures and failure paths. |

@@ -107,8 +107,9 @@ nothing.
       data directory (#10)
 - [ ] T028 [US1] Implement the `devfs` ruleset check and operator instructions
       in `internal/host/setup.go`, following research R-11 (#10)
-- [ ] T029 [US1] Implement loopback live apply and the
-      `/etc/rc.conf.d/harry-potter` snippet in `internal/network/loopback.go`,
+- [ ] T029 [US1] Implement loopback live apply and the managed
+      `/etc/rc.conf.d/netif` block, preserving other lines and refusing a
+      conflicting `cloned_interfaces`, in `internal/network/loopback.go`,
       following research R-2 (#10)
 - [ ] T030 [US1] Implement address-block overlap detection in
       `internal/network/overlap.go` (#10)
