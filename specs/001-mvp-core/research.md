@@ -367,8 +367,15 @@ create a pool or load `pf` rules would give false confidence.
 **Alternatives considered**: unit tests only — rejected by the spec; nested
 jails — rejected because `pf`, `lo1` and `zpool` are host-level operations.
 
-**Evidence to capture**: a probe workflow that creates a file-backed pool,
-starts a jail and loads a test anchor rule; record the output in the issue.
+**Evidence captured**: run
+[#48452605689](https://github.com/geo-gaussian/harry-potter/actions/runs/48452605689)
+on the `vmactions/freebsd-vm@v1` guest with FreeBSD `14.5-RELEASE` amd64 proved
+that `mdconfig`, `zpool`/`zfs`, `jail`/`jexec` and `pfctl -a` all work as root.
+The no-process jail parameter is `persist`, not `persistent`; the correction is
+recorded in [#63](https://github.com/geo-gaussian/harry-potter/issues/63). The
+fallback is not needed, so the E2E design stands. The probe output and run logs
+are attached to the
+[`spike/HP-056` release](https://github.com/geo-gaussian/harry-potter/releases/tag/spike/HP-056).
 
 ## 📌 Resolved Inputs
 
