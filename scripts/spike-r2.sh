@@ -117,13 +117,20 @@ else
 fi
 
 printf '\n--- jail reachability ---\n'
+# A jail address must exist on the host stack; the loopback-alias network mode
+# puts it on lo1, so the probe mirrors that before starting the jail.
+ifconfig lo1 inet 10.0.0.2/24 alias
+ifconfig lo1 | grep 'inet '
 jail -c name=probe path=/ ip4.addr=10.0.0.2 allow.raw_sockets persist
 jls
+jexec probe netstat -rn | head -8
 jexec probe ping -c 1 10.0.0.1
 jail -r probe || true
 
 printf '\n--- teardown ---\n'
+ifconfig lo1 inet 10.0.0.2 -alias || true
 rm -f /etc/rc.conf.d/harry-potter
+rm -f /etc/rc.conf.d/netif
 ifconfig lo1 destroy || true
 printf 'teardown: complete\n'
 
