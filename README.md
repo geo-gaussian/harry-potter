@@ -310,6 +310,7 @@ make vet     # go vet
 make lint    # golangci-lint (requires golangci-lint in PATH)
 make test    # race-enabled Go tests
 make coverage  # race-enabled tests with coverage.out
+make coverage-gate  # fail when any package is below 100% statement coverage
 make check-fmt   # verify Go formatting without modifying files
 make check-yaml-ext  # reject project-authored YAML files with a .yml extension
 make check-spelling  # British English spelling (requires Node.js and pnpm)
