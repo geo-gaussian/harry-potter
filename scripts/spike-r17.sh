@@ -78,7 +78,7 @@ fi
 
 echo
 echo "--- jail and jexec ---"
-if jail -c name="$probe_jail" path=/ ip4.addr=127.0.1.1 persistent=1; then
+if jail -c name="$probe_jail" path=/ ip4.addr=127.0.1.1 persist; then
   echo "RESULT jail -c: working"
   jls || true
   if jexec "$probe_jail" /bin/sh -c 'echo jail-ok'; then
