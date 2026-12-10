@@ -81,6 +81,23 @@ skills are excluded; add project-specific terminology to
 `.cspell/project-terms.txt` and keep exceptions for external identifiers
 narrowly scoped.
 
+## 🗄️ Preserving Spike Evidence
+
+Timeboxed spikes, investigations and other throwaway branches are archived as
+annotated tags under `spike/`, not deleted outright:
+
+1. Tag the final commit with an annotated tag, for example
+   `git tag -a spike/HP-056 <sha> -m "<what the spike proved>"`.
+2. Push the tag and create a release from it, attaching the probe log or other
+   evidence so the result survives workflow log expiry.
+3. Record the outcome in the tracking issue and leave the release published.
+
+The `Protect spike evidence tags` ruleset restricts updates, blocks force
+pushes and restricts deletion for `refs/tags/spike/**`, so archived evidence is
+read-only while remaining browsable and cloneable. The ruleset is policy, not a
+seal: repository administrators can change or remove it, so the conclusion and
+the supporting output also belong in the issue.
+
 ## 📝 Documentation Style
 
 Project-authored prose uses British English. Every Markdown heading at levels 1
