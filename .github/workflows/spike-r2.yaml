@@ -20,7 +20,7 @@ jobs:
 
       - name: Write the rc.conf.d candidate and apply live
         shell: freebsd {0}
-        run: sh ./scripts/spike-r2.sh prepare rc-conf-d-harry-potter
+        run: sh ./scripts/spike-r2.sh prepare rc-conf-d-netif
 
       - name: Reboot the guest
         shell: freebsd {0}
