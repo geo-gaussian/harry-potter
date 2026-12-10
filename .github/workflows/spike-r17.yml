@@ -1,0 +1,24 @@
+name: "HP-056: Probing the R-17 E2E environment"
+
+on:
+  push:
+    branches: [hp-056/e2e-environment]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Probe the FreeBSD guest
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+
+      - name: Probe FreeBSD 14.5
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: "14.5"
+          run: sh ./scripts/spike-r17.sh

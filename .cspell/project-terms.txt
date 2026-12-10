@@ -11,9 +11,11 @@ gofmt
 golangci
 Graviton
 harry-potter
+hpprobe
 Jailfile
 jailctl
 jexec
+kldload
 Linuxulator
 libxo
 mdconfig
@@ -30,5 +32,6 @@ speckit
 sysrc
 vmactions
 VNET
+vnode
 zatarain
 zroot
