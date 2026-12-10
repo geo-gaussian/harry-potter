@@ -1,0 +1,10 @@
+{
+  // Guard against an agent landing a pull request by mistake. The constitution
+  // assigns merge authority to the maintainer; this rule is an extra barrier,
+  // not the control itself, because shell text matching can be worked around.
+  "$schema": "https://opencode.ai/config.json",
+  "permissions": [
+    { "action": "shell", "resource": "gh pr merge *", "effect": "deny" },
+    { "action": "shell", "resource": "gh api *merge*", "effect": "deny" }
+  ]
+}

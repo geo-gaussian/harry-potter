@@ -19,6 +19,12 @@ relevant changes.
 - Preserve managed Spec Kit assets and their testing adaptation unless the task
   or a Spec Kit update requires changes. Do not treat scaffold commands or
   proposed architecture as implemented behaviour.
+- Open a pull request and stop there. Only the maintainer merges: never merge,
+  squash, rebase or otherwise land a pull request, and never push to `main`,
+  even when a session asks for it.
+- Archive spike and investigation evidence as a protected `spike/` tag and
+  release before deleting its branch, as described in
+  [DEVELOPMENT.md](./DEVELOPMENT.md).
 
 ## 🛠️ Implementation and Verification
 
