@@ -20,12 +20,13 @@ first implementation target.
   top-level shorthands, configuration initialisation, and version output.
   Jail, image, network, volume, system, and registry operations currently
   return a not-implemented error.
-- `internal/config/` defines configuration types and defaults;
-  `internal/jail/` defines resource and state types. These types do not by
-  themselves implement a runtime or persistence layer. They already model the
-  long-term shape (image repository, tag and digest; mounts; resource limits;
-  network endpoints), so Phase 1 should populate them rather than introduce
-  parallel types.
+- `internal/config/` resolves flags, `HARRY_POTTER_*` environment variables, the
+  YAML configuration file and built-in defaults; `internal/jail/` defines the
+  domain types and the jail adapter seam. `internal/runner/` is the only package
+  that executes a host command. `internal/zfs/`, `internal/network/`,
+  `internal/state/`, `internal/encode/` and `internal/host/` define the remaining
+  seams, the JSON state store and event log, the dataset-name codec and the host
+  version probe. No runtime behaviour is wired into the command tree yet.
 - `.specify/` contains the Spec Kit templates, scripts, and workflow;
   `.github/skills/` contains the Copilot skills. Feature specifications will
   normally be created under `specs/`.
@@ -34,8 +35,8 @@ first implementation target.
   14.5 that prepares the dedicated file-backed pool and `pf` anchor; the jail
   lifecycle suite that uses them is added by T087.
 
-The root command asks Viper to read configuration, but the current scaffold
-does not apply the example settings to a jail runtime. See
+The root command reads and validates configuration on startup, but the scaffold
+does not yet apply the settings to a jail runtime. See
 [DEVELOPMENT.md](./DEVELOPMENT.md) for validation and platform limitations.
 
 ## 🗺️ Planned Architecture
