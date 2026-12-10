@@ -44,30 +44,50 @@ in `jls`. Also confirm a syntax error in the file fails before creation.
 
 ### 🧪 R-2 — Loopback persistence across reboot
 
-**Decision**: `host-setup` writes `/etc/rc.conf.d/harry-potter` with the cloned
-interface and address lines, and applies the same change live. The snippet is
-created or updated idempotently and is the only host file harry-potter owns
-besides the `pf` anchor (which the operator includes).
+**Decision**: `host-setup` persists the loopback through
+`/etc/rc.conf.d/netif`, not `/etc/rc.conf.d/harry-potter`, and applies the same
+change live. `rc.conf.d` files are loaded per rc script by `load_rc_config`,
+and only the `netif` script reads `cloned_interfaces`; a file named after a
+service that has no rc script is never sourced.
 
-The intended contents are `cloned_interfaces="lo1"` and
+The managed block contains `cloned_interfaces="lo1"` and
 `ifconfig_lo1_alias0="inet <address>/<prefix>"`, where the address is the
-configured gateway address of the block (`10.0.0.1/24` by default). The exact
-syntax is verified in the spike before the file is written.
+configured gateway address of the block (`10.0.0.1/24` by default). Because
+`/etc/rc.conf.d/netif` is a file the operator may also use, `host-setup` manages
+a delimited block, preserves every other line and refuses with the exact lines
+to add when an existing `cloned_interfaces` value would be overwritten. The
+file is created or updated idempotently.
 
 **Rationale**: a live `ifconfig lo1 alias` disappears on reboot, and a jail
-host with no address block is broken until `host-setup` runs again. A
-`rc.conf.d` snippet is removable, does not rewrite `/etc/rc.conf`, and is read
-by the standard boot sequence.
+host with no address block is broken until `host-setup` runs again. `netif` is
+the rc script that consumes `cloned_interfaces`, so its `rc.conf.d` file is read
+by the standard boot sequence without editing `/etc/rc.conf` or adding a new
+boot script. A managed block keeps the file removable and the operator's own
+lines intact.
 
 **Alternatives considered**:
 
+- `/etc/rc.conf.d/harry-potter`: rejected by the spike because no
+  `rc.d/harry-potter` script calls `load_rc_config harry-potter`, so the file is
+  never sourced and `lo1` is absent after boot;
 - live-only aliasing: rejected because it silently breaks after reboot;
-- `sysrc` into `/etc/rc.conf`: rejected because it edits a shared file and is
-  harder to remove cleanly;
-- a `devd`/`rc.local` script: rejected as more moving parts than necessary.
+- `sysrc` into `/etc/rc.conf`: rejected because it edits a shared file, is
+  harder to remove cleanly and is overridden by a later service-specific file;
+- a dedicated `/etc/rc.d/harry-potter` boot script: rejected as more moving
+  parts that duplicate the live-apply logic.
 
-**Evidence to capture**: create the block, reboot the guest, confirm the alias
-exists and reaches a jail, then run `host-setup` again and confirm no change.
+**Evidence captured**: run
+[#48465074973](https://github.com/geo-gaussian/harry-potter/actions/runs/48465074973)
+wrote `/etc/rc.conf.d/harry-potter`, rebooted and found `ifconfig: interface
+lo1 does not exist`; run
+[#48465476406](https://github.com/geo-gaussian/harry-potter/actions/runs/48465476406)
+wrote `/etc/rc.conf.d/netif`, and `lo1` and its gateway alias survived the
+reboot, but a jail could not reach the gateway until the jail's own address was
+added to `lo1`; run
+[#48465985814](https://github.com/geo-gaussian/harry-potter/actions/runs/48465985814)
+repeated the `netif` candidate with `10.0.0.2` on `lo1` and the jail pinged
+`10.0.0.1` with 0% loss. The probe output and run logs are attached to the
+`spike/HP-057` release.
 
 ### 🔗 R-3 — Orchestration layer boundary
 

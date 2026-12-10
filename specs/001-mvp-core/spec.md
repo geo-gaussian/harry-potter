@@ -339,7 +339,8 @@ running.
   their properties untouched.
 - **FR-004**: `host-setup` MUST create or verify a dedicated loopback interface
   carrying the configured address block, with defaults of `lo1` and
-  `10.0.0.0/24`; it MUST NOT attach jails to the host's LAN interface.
+  `10.0.0.0/24`, and MUST persist it across a reboot without re-running
+  `host-setup`; it MUST NOT attach jails to the host's LAN interface.
 - **FR-005**: `host-setup` MUST refuse a configured address block that overlaps
   an existing interface route, naming the conflicting route and making no
   change.

@@ -59,6 +59,8 @@ Expected:
 - the dry run lists every intended change and modifies nothing;
 - the first real run creates the datasets, the loopback and the address block;
 - the second run reports no changes and exits `0` (SC-005);
+- a reboot leaves `ifconfig lo1` showing the configured block, without
+  re-running `host-setup`;
 - `zfs list` shows `<dataset>/potions` and `<dataset>/jails`;
 - `ifconfig lo1` shows the configured block;
 - `pfctl -sA` lists the `harry-potter` anchor.
