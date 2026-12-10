@@ -41,11 +41,12 @@ shell to Make recipes or workflow `run:` blocks. The current helpers are
 Use the smallest relevant checks during development and run the applicable
 checks before submitting changes. Race-enabled checks require a supported Go
 platform and C toolchain. GitHub CI runs spelling, formatting, YAML extension,
-vet and coverage checks, and FreeBSD cross-builds on Ubuntu; the Forgejo
-workflow runs analogous jobs on its configured runner. Neither workflow
-currently runs FreeBSD jail integration tests. Test privileged or destructive
-behaviour only in an isolated FreeBSD environment, and report any platform
-coverage not performed.
+vet and coverage checks, FreeBSD cross-builds on Ubuntu, and a FreeBSD 14.5 E2E
+environment job on every pull request; the Forgejo workflow runs analogous jobs
+on its configured runner. The E2E job creates the file-backed test pool and
+test anchor through `scripts/test-env.sh`; the jail lifecycle suite is added by
+T087. Test privileged or destructive behaviour only in an isolated FreeBSD
+environment, and report any platform coverage not performed.
 
 Coverage is reported and uploaded. From Phase 1, CI runs `make coverage-gate`
 and fails when any package is below 100% statement coverage, including
