@@ -12,7 +12,37 @@ const (
 	StatePaused   State = "paused"
 	StateExited   State = "exited"
 	StateError    State = "error"
+	// StatePartial marks a record left behind by a crashed run. The record can
+	// be cleaned up with rm, and it is never reported as running.
+	StatePartial State = "partial"
 )
+
+// RuntimeMode is how a jail starts and stops.
+type RuntimeMode string
+
+const (
+	// RuntimeEntryPoint runs one foreground process and exits with it.
+	RuntimeEntryPoint RuntimeMode = "entry-point"
+	// RuntimeRunControl boots /etc/rc and shuts down through /etc/rc.shutdown.
+	RuntimeRunControl RuntimeMode = "run-control"
+)
+
+// NetworkMode is how a jail is attached to the network.
+type NetworkMode string
+
+const (
+	// NetworkLoopbackAlias gives the jail an address on the host's dedicated
+	// loopback interface. Phase 1 uses this mode only.
+	NetworkLoopbackAlias NetworkMode = "loopback-alias"
+)
+
+// ImageRef is the structured image reference a jail was created from.
+type ImageRef struct {
+	Identity   string `json:"identity"`
+	Repository string `json:"repository"`
+	Tag        string `json:"tag"`
+	Digest     string `json:"digest"`
+}
 
 type RestartPolicy string
 
@@ -28,9 +58,12 @@ type Jail struct {
 	ID            string            `json:"id"`
 	JID           int               `json:"jid,omitempty"`
 	Name          string            `json:"name"`
-	Image         string            `json:"image"`
+	Image         ImageRef          `json:"image"`
 	Hostname      string            `json:"hostname"`
 	State         State             `json:"state"`
+	RuntimeMode   RuntimeMode       `json:"runtime_mode"`
+	NetworkMode   NetworkMode       `json:"network_mode"`
+	Address       string            `json:"address"`
 	ExitCode      *int              `json:"exit_code,omitempty"`
 	Command       []string          `json:"command"`
 	Entrypoint    []string          `json:"entrypoint,omitempty"`
@@ -87,14 +120,22 @@ type ResourceConfig struct {
 
 // Image is a FreeBSD base system template or a custom-built jail image.
 type Image struct {
-	ID         string            `json:"id"`
-	Repository string            `json:"repository"`
-	Tag        string            `json:"tag"`
-	Digest     string            `json:"digest,omitempty"`
-	Size       int64             `json:"size"`
-	Labels     map[string]string `json:"labels,omitempty"`
-	CreatedAt  time.Time         `json:"created_at"`
-	Layers     []string          `json:"layers,omitempty"`
+	ID              string            `json:"id,omitempty"`
+	Identity        string            `json:"identity"`
+	Repository      string            `json:"repository"`
+	Tag             string            `json:"tag"`
+	Digest          string            `json:"digest,omitempty"`
+	SourceURL       string            `json:"source_url,omitempty"`
+	Checksum        string            `json:"checksum,omitempty"`
+	SizeBytes       int64             `json:"size_bytes"`
+	Architecture    string            `json:"architecture,omitempty"`
+	Release         string            `json:"release,omitempty"`
+	Dataset         string            `json:"dataset,omitempty"`
+	Snapshot        string            `json:"snapshot,omitempty"`
+	EncodingVersion int               `json:"encoding_version"`
+	Labels          map[string]string `json:"labels,omitempty"`
+	CreatedAt       time.Time         `json:"created_at"`
+	Layers          []string          `json:"layers,omitempty"`
 }
 
 // Network is a virtual network backed by epair(4) and bridge(4).
