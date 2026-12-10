@@ -30,8 +30,9 @@ first implementation target.
   `.github/skills/` contains the Copilot skills. Feature specifications will
   normally be created under `specs/`.
 - The GitHub and Forgejo builder workflows run Go checks and cross-compile
-  FreeBSD binaries. Phase 1 adds a `vmactions/freebsd-vm` E2E job; until then,
-  neither workflow runs jail integration tests.
+  FreeBSD binaries. Both also run a `vmactions/freebsd-vm` E2E job on FreeBSD
+  14.5 that prepares the dedicated file-backed pool and `pf` anchor; the jail
+  lifecycle suite that uses them is added by T087.
 
 The root command asks Viper to read configuration, but the current scaffold
 does not apply the example settings to a jail runtime. See
