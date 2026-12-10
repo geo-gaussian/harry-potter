@@ -1,0 +1,72 @@
+// Package state persists jail, image and port metadata as versioned JSON
+// documents and an append-only event log.
+//
+// Writes replace a whole document through a temporary file, fsync and rename,
+// so a crash leaves either the old file or the new one. A reader never mutates
+// a document it failed to parse, and an exclusive flock serialises writers.
+package state
+
+import (
+	"context"
+	"errors"
+	"time"
+)
+
+const (
+	// SchemaVersion is the record shape this binary reads and writes.
+	SchemaVersion = 1
+)
+
+// File names below the data directory.
+const (
+	JailsName  = "jails.json"
+	ImagesName = "images.json"
+	PortsName  = "ports.json"
+	EventsName = "events.jsonl"
+	LockName   = "state.lock"
+)
+
+// Error classes reported by the store.
+var (
+	// ErrLocked reports that another process holds the state lock.
+	ErrLocked = errors.New("state lock is held")
+	// ErrStateCorrupt reports a parse or required-field failure.
+	ErrStateCorrupt = errors.New("state file is corrupt")
+	// ErrSchemaTooNew reports an unknown higher schema version.
+	ErrSchemaTooNew = errors.New("state schema is newer than this binary")
+	// ErrInvalidEvent reports an event that cannot be appended.
+	ErrInvalidEvent = errors.New("event is invalid")
+)
+
+// Unlock releases the state lock.
+type Unlock func() error
+
+// Event outcomes.
+const (
+	OutcomeSuccess = "success"
+	OutcomeFailure = "failure"
+	OutcomeWarning = "warning"
+)
+
+// Event is one line of events.jsonl. Detail is optional and never contains
+// environment values, image contents or secrets.
+type Event struct {
+	SchemaVersion int            `json:"schema_version"`
+	Timestamp     time.Time      `json:"timestamp"`
+	Action        string         `json:"action"`
+	Subject       string         `json:"subject"`
+	Outcome       string         `json:"outcome"`
+	Detail        map[string]any `json:"detail,omitempty"`
+}
+
+// Store persists the Phase 1 domain records.
+type Store interface {
+	Lock(ctx context.Context) (Unlock, error)
+	LoadJails(ctx context.Context) (JailsFile, error)
+	SaveJails(ctx context.Context, file JailsFile) error
+	LoadImages(ctx context.Context) (ImagesFile, error)
+	SaveImages(ctx context.Context, file ImagesFile) error
+	LoadPorts(ctx context.Context) (PortsFile, error)
+	SavePorts(ctx context.Context, file PortsFile) error
+	AppendEvent(ctx context.Context, event Event) error
+}
