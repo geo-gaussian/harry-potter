@@ -10,7 +10,9 @@ import (
 )
 
 var (
-	configFile  string
+	configFile string
+	// exitProcess is a seam so tests can exercise Execute's failure path.
+	exitProcess = os.Exit
 	rootCommand = &cobra.Command{
 		Use:   binaryName(),
 		Short: "harry-potter — FreeBSD jail lifecycle manager",
@@ -24,7 +26,7 @@ jails, virtual networks, ZFS-backed snapshots, and base system templates.`,
 
 func Execute() {
 	if err := rootCommand.Execute(); err != nil {
-		os.Exit(1)
+		exitProcess(1)
 	}
 }
 

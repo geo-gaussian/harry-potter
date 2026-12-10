@@ -106,3 +106,11 @@ func TestDir(t *testing.T) {
 		t.Errorf("Dir() = %q, want %q", dir, want)
 	}
 }
+
+func TestDirWithoutHome(t *testing.T) {
+	t.Setenv("HOME", "")
+
+	if _, err := Dir(); err == nil {
+		t.Fatal("Dir() returned no error with an empty HOME")
+	}
+}

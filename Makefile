@@ -3,7 +3,7 @@ ALIASES    := hp harry potter
 MODULE     := github.com/geo-gaussian/harry-potter
 DESTDIR    ?= /usr/local/bin
 
-.PHONY: build clean install uninstall lint vet fmt check-fmt check-yaml-ext check-spelling test coverage tidy
+.PHONY: build clean install uninstall lint vet fmt check-fmt check-yaml-ext check-spelling test coverage coverage-gate tidy
 
 build:
 	@scripts/build.sh "$(MODULE)" "bin/$(BINARY)"
@@ -43,5 +43,8 @@ test:
 
 coverage:
 	go test -race -count=1 -coverprofile=coverage.out -covermode=atomic ./...
+
+coverage-gate: coverage
+	@scripts/coverage-gate.sh coverage.out
 
 .DEFAULT_GOAL := build
