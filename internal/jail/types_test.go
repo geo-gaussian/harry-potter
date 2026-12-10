@@ -15,11 +15,30 @@ func TestStateConstants(t *testing.T) {
 		"paused":   StatePaused,
 		"exited":   StateExited,
 		"error":    StateError,
+		"partial":  StatePartial,
 	}
 	for want, got := range cases {
 		if string(got) != want {
 			t.Errorf("State constant = %q, want %q", got, want)
 		}
+	}
+}
+
+func TestRuntimeModeConstants(t *testing.T) {
+	cases := map[string]RuntimeMode{
+		"entry-point": RuntimeEntryPoint,
+		"run-control": RuntimeRunControl,
+	}
+	for want, got := range cases {
+		if string(got) != want {
+			t.Errorf("RuntimeMode constant = %q, want %q", got, want)
+		}
+	}
+}
+
+func TestNetworkModeConstants(t *testing.T) {
+	if NetworkLoopbackAlias != "loopback-alias" {
+		t.Errorf("NetworkLoopbackAlias = %q, want %q", NetworkLoopbackAlias, "loopback-alias")
 	}
 }
 
@@ -42,9 +61,12 @@ func TestJailJSONRoundtrip(t *testing.T) {
 	j := Jail{
 		ID:            "abc123",
 		Name:          "test-jail",
-		Image:         "FreeBSD:14.0",
+		Image:         ImageRef{Identity: "freebsd:14.5-RELEASE@sha256:0000", Repository: "freebsd", Tag: "14.5-RELEASE", Digest: "sha256:0000"},
 		Hostname:      "test",
 		State:         StateRunning,
+		RuntimeMode:   RuntimeEntryPoint,
+		NetworkMode:   NetworkLoopbackAlias,
+		Address:       "10.0.0.2",
 		Command:       []string{"/bin/sh"},
 		RestartPolicy: RestartAlways,
 		Dataset:       "zroot/azkaban/test-jail",
@@ -71,13 +93,66 @@ func TestJailJSONRoundtrip(t *testing.T) {
 	if decoded.RestartPolicy != j.RestartPolicy {
 		t.Errorf("RestartPolicy = %q, want %q", decoded.RestartPolicy, j.RestartPolicy)
 	}
+	if decoded.Image != j.Image {
+		t.Errorf("Image = %+v, want %+v", decoded.Image, j.Image)
+	}
+	if decoded.RuntimeMode != j.RuntimeMode {
+		t.Errorf("RuntimeMode = %q, want %q", decoded.RuntimeMode, j.RuntimeMode)
+	}
+	if decoded.NetworkMode != j.NetworkMode {
+		t.Errorf("NetworkMode = %q, want %q", decoded.NetworkMode, j.NetworkMode)
+	}
+	if decoded.Address != j.Address {
+		t.Errorf("Address = %q, want %q", decoded.Address, j.Address)
+	}
+}
+
+func TestImageJSONRoundtrip(t *testing.T) {
+	image := Image{
+		Identity:        "freebsd:14.5-RELEASE@sha256:0000",
+		Repository:      "freebsd",
+		Tag:             "14.5-RELEASE",
+		Digest:          "sha256:0000",
+		SourceURL:       "https://download.freebsd.org/releases/amd64/amd64/14.5-RELEASE/base.txz",
+		Checksum:        "sha256:0000",
+		SizeBytes:       123456789,
+		Architecture:    "amd64",
+		Release:         "14.5-RELEASE-p5",
+		Dataset:         "zroot/azkaban/potions/freebsd_3A14.5-RELEASE_40sha256_3A0000",
+		Snapshot:        "base",
+		EncodingVersion: 1,
+		CreatedAt:       time.Now().UTC().Truncate(time.Second),
+	}
+
+	data, err := json.Marshal(image)
+	if err != nil {
+		t.Fatalf("json.Marshal failed: %v", err)
+	}
+
+	var decoded Image
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		t.Fatalf("json.Unmarshal failed: %v", err)
+	}
+
+	if decoded.Identity != image.Identity {
+		t.Errorf("Identity = %q, want %q", decoded.Identity, image.Identity)
+	}
+	if decoded.SizeBytes != image.SizeBytes {
+		t.Errorf("SizeBytes = %d, want %d", decoded.SizeBytes, image.SizeBytes)
+	}
+	if decoded.EncodingVersion != image.EncodingVersion {
+		t.Errorf("EncodingVersion = %d, want %d", decoded.EncodingVersion, image.EncodingVersion)
+	}
+	if decoded.Snapshot != image.Snapshot {
+		t.Errorf("Snapshot = %q, want %q", decoded.Snapshot, image.Snapshot)
+	}
 }
 
 func TestJailOmitEmptyFields(t *testing.T) {
 	j := Jail{
 		ID:        "x",
 		Name:      "minimal",
-		Image:     "FreeBSD:14.0",
+		Image:     ImageRef{Identity: "freebsd:14.5-RELEASE@sha256:0000"},
 		Hostname:  "minimal",
 		State:     StateStopped,
 		Command:   []string{"/bin/sh"},

@@ -1,0 +1,34 @@
+// Package network defines the loopback and pf(4) operations the domain
+// services depend on.
+package network
+
+import "context"
+
+// Redirect maps a host port to a jail port through a pf(4) rdr rule.
+type Redirect struct {
+	HostIP   string
+	HostPort int
+	JailIP   string
+	JailPort int
+	Protocol string
+}
+
+// Report describes what a check or a change observed.
+type Report struct {
+	Interface string
+	Changes   []string
+}
+
+// Manager manages the jail address block and the harry-potter pf anchor.
+//
+// Rules are loaded only into harry-potter/<jail-id> and removed with
+// pfctl -a ... -F rules. The adapter never runs pfctl -f, pfctl -F or edits
+// /etc/pf.conf.
+type Manager interface {
+	CheckLoopback(ctx context.Context, ifName, cidr string) (Report, error)
+	EnsureLoopback(ctx context.Context, ifName, cidr string, dryRun bool) (Report, error)
+	VerifyAnchor(ctx context.Context, anchor string) error
+	ApplyRedirects(ctx context.Context, jailID string, rules []Redirect) (Report, error)
+	RemoveRedirects(ctx context.Context, jailID string) error
+	ListRedirects(ctx context.Context, jailID string) ([]Redirect, error)
+}

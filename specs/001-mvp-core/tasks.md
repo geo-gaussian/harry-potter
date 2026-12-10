@@ -35,40 +35,48 @@ and removal had no ticket.
 
 **⚠️ Critical**: no user story work starts until this phase is complete.
 
-- [ ] T005 Define `Result`, `CommandRunner` and the `osExecRunner` wrapper in
+**Progress**: T005 to T019 are complete. The command runner, the domain
+interfaces, the state store and event log, the dataset-name codec, the host
+version probe, the reconciliation classification and configuration precedence
+are in place, and every package reaches the coverage gate. T012 covers the
+configuration layer only: `host-setup` itself remains T027 to T032. The
+adapters and lifecycle services that consume these seams remain in later
+phases.
+
+- [x] T005 Define `Result`, `CommandRunner` and the `osExecRunner` wrapper in
       `internal/runner/runner.go` (#4)
-- [ ] T006 Implement `FakeRunner` with call recording and scripted results in
+- [x] T006 Implement `FakeRunner` with call recording and scripted results in
       `internal/runner/fake.go` (#4)
-- [ ] T007 [P] Define the `ZFSManager` interface in `internal/zfs/zfs.go` (#5)
-- [ ] T008 [P] Define the `JailManager`, `Params` and `Runtime` types in
+- [x] T007 [P] Define the `ZFSManager` interface in `internal/zfs/zfs.go` (#5)
+- [x] T008 [P] Define the `JailManager`, `Params` and `Runtime` types in
       `internal/jail/manager.go` (#5)
-- [ ] T009 [P] Define the `NetworkManager`, `Redirect` and `Report` types in
+- [x] T009 [P] Define the `NetworkManager`, `Redirect` and `Report` types in
       `internal/network/network.go` (#5)
-- [ ] T010 [P] Define the `StateStore`, `Event` and `Unlock` types in
+- [x] T010 [P] Define the `StateStore`, `Event` and `Unlock` types in
       `internal/state/store.go` (#5)
-- [ ] T011 Extend `internal/jail/types.go` with `RuntimeMode`, `NetworkMode`,
+- [x] T011 Extend `internal/jail/types.go` with `RuntimeMode`, `NetworkMode`,
       `Address`, `ImageRef` and the `partial` state, citing `data-model.md`
       `Jail.runtime_mode`, `Jail.network_mode`, `Jail.address`, `Jail.image`
       and `Jail.state` (#19)
-- [ ] T012 Implement configuration precedence and the loopback/external split
+- [x] T012 Implement configuration precedence and the loopback/external split
       in `internal/config/config.go` and `command/root.go`, citing
       `data-model.md` `Jail.address` for the address block (#10)
-- [ ] T013 Implement `internal/state` atomic replacement, `flock` and schema
+- [x] T013 Implement `internal/state` atomic replacement, `flock` and schema
       validation in `internal/state/store.go`, citing `data-model.md`
       `schema_version` and `contracts/state.md` (#6)
-- [ ] T014 Implement the append-only event log in `internal/state/events.go`,
+- [x] T014 Implement the append-only event log in `internal/state/events.go`,
       citing `data-model.md` `events.jsonl` (#6)
-- [ ] T015 Implement the reversible codec, decoder and budget in
+- [x] T015 Implement the reversible codec, decoder and budget in
       `internal/encode/encode.go`, citing `contracts/encoding.md` and
       `data-model.md` `Image.encoding_version` (#18)
-- [ ] T016 Implement the host version probe with the minimal environment in
-      `internal/host/version.go`, following research R-2 and OD-2 (#10)
-- [ ] T017 Implement the reconciler classification in
+- [x] T016 Implement the host version probe with the minimal environment in
+      `internal/host/version.go`, following OD-2 (#10)
+- [x] T017 Implement the reconciler classification in
       `internal/state/reconcile.go`, citing the State Machine table in
       `data-model.md` (#20)
-- [ ] T018 Add state tests for atomic writes, corruption, newer schema and
+- [x] T018 Add state tests for atomic writes, corruption, newer schema and
       lock contention in `internal/state/store_test.go` (#6)
-- [ ] T019 [P] Add codec round-trip, collision, malformed and boundary tests in
+- [x] T019 [P] Add codec round-trip, collision, malformed and boundary tests in
       `internal/encode/encode_test.go` (#18)
 
 **Checkpoint**: the seams, store and codec are green; user stories can begin.
