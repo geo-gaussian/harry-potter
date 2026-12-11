@@ -4,6 +4,8 @@ bhyve
 Codeberg
 devd
 devfs
+devfsrules
+DIOCGETRULES
 epair
 Forgejo
 FreeBSD

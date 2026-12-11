@@ -4,8 +4,9 @@
 
 **harry-potter** (`hp`, `harry`, `potter`) is a Go command-line scaffold for a FreeBSD jail manager. It aims to provide a unified interface for jail lifecycle, images, networks, volumes, and system monitoring.
 
-> **Status:** the repository is a CLI scaffold. Jail, image, network, volume,
-> system, and registry operations are not implemented yet and currently return a
+> **Status:** `hp host-setup` is implemented and unit-tested; it has not yet
+> been verified on a FreeBSD host. The remaining jail, image, network, volume,
+> system, and registry operations are not implemented and return a
 > not-implemented error. The examples below describe the intended interface, not
 > working operations. [BRD.md](./BRD.md) records the phased plan; Phase 1
 > (MVP core) covers `host-setup`, `pull`, `run`, `ps`, `exec`, `stop`, `rm`,

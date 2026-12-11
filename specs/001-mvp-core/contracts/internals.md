@@ -127,10 +127,20 @@ type Report struct {
     Changes   []string
 }
 
-type Manager interface {
+type AnchorVerifier interface {
+    VerifyAnchor(ctx context.Context, anchor string) error
+}
+
+type LoopbackManager interface {
+    // CheckOverlap refuses a CIDR that overlaps a route on another interface.
+    CheckOverlap(ctx context.Context, ifName, cidr string) error
     CheckLoopback(ctx context.Context, ifName, cidr string) (Report, error)
     EnsureLoopback(ctx context.Context, ifName, cidr string, dryRun bool) (Report, error)
-    VerifyAnchor(ctx context.Context, anchor string) error
+}
+
+type Manager interface {
+    AnchorVerifier
+    LoopbackManager
     ApplyRedirects(ctx context.Context, jailID string, rules []Redirect) (Report, error)
     RemoveRedirects(ctx context.Context, jailID string) error
     ListRedirects(ctx context.Context, jailID string) ([]Redirect, error)
@@ -177,16 +187,20 @@ type Prober interface {
 }
 
 type SetupOptions struct {
-    DatasetRoot string
-    Loopback    string
-    Subnet      string
-    DryRun      bool
-    Force       bool
+    DatasetRoot    string
+    Loopback       string
+    Subnet         string
+    DataDir        string
+    Anchor         string
+    DevfsRulesPath string
+    DryRun         bool
+    Force          bool
 }
 
 type Report struct {
-    Checks  []string
-    Changes []string
+    Checks   []string
+    Changes  []string
+    Warnings []string
 }
 
 type SetupService interface {

@@ -19,15 +19,27 @@ type Report struct {
 	Changes   []string
 }
 
+// AnchorVerifier checks that the pf anchor is part of the active ruleset.
+type AnchorVerifier interface {
+	VerifyAnchor(ctx context.Context, anchor string) error
+}
+
+// LoopbackManager manages the dedicated interface that carries jail addresses.
+type LoopbackManager interface {
+	// CheckOverlap refuses a CIDR that overlaps a route on another interface.
+	CheckOverlap(ctx context.Context, ifName, cidr string) error
+	CheckLoopback(ctx context.Context, ifName, cidr string) (Report, error)
+	EnsureLoopback(ctx context.Context, ifName, cidr string, dryRun bool) (Report, error)
+}
+
 // Manager manages the jail address block and the harry-potter pf anchor.
 //
 // Rules are loaded only into harry-potter/<jail-id> and removed with
 // pfctl -a ... -F rules. The adapter never runs pfctl -f, pfctl -F or edits
 // /etc/pf.conf.
 type Manager interface {
-	CheckLoopback(ctx context.Context, ifName, cidr string) (Report, error)
-	EnsureLoopback(ctx context.Context, ifName, cidr string, dryRun bool) (Report, error)
-	VerifyAnchor(ctx context.Context, anchor string) error
+	AnchorVerifier
+	LoopbackManager
 	ApplyRedirects(ctx context.Context, jailID string, rules []Redirect) (Report, error)
 	RemoveRedirects(ctx context.Context, jailID string) error
 	ListRedirects(ctx context.Context, jailID string) ([]Redirect, error)
