@@ -91,6 +91,12 @@ phases.
 **Goal**: `hp host-setup` validates the host, creates only what is missing and
 is safe to re-run.
 
+**Progress**: T021 and T023 to T032 are implemented and unit-tested. T020 and
+T022 are produced by `scripts/capture-fixtures.sh` through the `capture-fixtures`
+workflow job and are ticked once the captured set is reviewed and committed.
+`hp host-setup` has not yet been run against a FreeBSD host, so SC-009 remains
+open.
+
 **Independent Test**: run `host-setup` twice on a clean guest, capture
 `zfs list`, `ifconfig` and `pfctl -sA`, and confirm the second run changes
 nothing.
@@ -99,36 +105,36 @@ nothing.
 
 - [ ] T020 [P] [US1] Capture version-probe fixtures under
       `testdata/host/14.5-RELEASE-p5/` with provenance (#9, #10)
-- [ ] T021 [P] [US1] Add synthetic version fixtures for reboot-pending,
+- [x] T021 [P] [US1] Add synthetic version fixtures for reboot-pending,
       userland-only patch, unsupported release and custom kernel under
       `testdata/host/synthetic/` (#10)
 - [ ] T022 [P] [US1] Add `pfctl` anchor fixtures under
       `testdata/network/14.5-RELEASE-p5/` (#36)
-- [ ] T023 [P] [US1] Add host-setup tests for idempotency, dry-run, unsupported
+- [x] T023 [P] [US1] Add host-setup tests for idempotency, dry-run, unsupported
       release and a missing anchor in `internal/host/setup_test.go` (#10)
 
 ### 🛠️ Implementation for User Story 1
 
-- [ ] T024 [P] [US1] Implement ZFS create, list, snapshot, clone and destroy in
+- [x] T024 [P] [US1] Implement ZFS create, list, snapshot, clone and destroy in
       `internal/zfs/adapter.go` (#11)
-- [ ] T025 [P] [US1] Implement ZFS error classification with fixtures in
+- [x] T025 [P] [US1] Implement ZFS error classification with fixtures in
       `internal/zfs/errors.go` (#12)
-- [ ] T026 [P] [US1] Implement anchor verification through
+- [x] T026 [P] [US1] Implement anchor verification through
       `pfctl -sA` in `internal/network/pf.go` (#33)
-- [ ] T027 [US1] Implement host-setup validation and dataset creation in
+- [x] T027 [US1] Implement host-setup validation and dataset creation in
       `internal/host/setup.go`, citing `data-model.md` `schema_version` for the
       data directory (#10)
-- [ ] T028 [US1] Implement the `devfs` ruleset check and operator instructions
+- [x] T028 [US1] Implement the `devfs` ruleset check and operator instructions
       in `internal/host/setup.go`, following research R-11 (#10)
-- [ ] T029 [US1] Implement loopback live apply and the managed
+- [x] T029 [US1] Implement loopback live apply and the managed
       `/etc/rc.conf.d/netif` block, preserving other lines and refusing a
       conflicting `cloned_interfaces`, in `internal/network/loopback.go`,
       following research R-2 (#10)
-- [ ] T030 [US1] Implement address-block overlap detection in
+- [x] T030 [US1] Implement address-block overlap detection in
       `internal/network/overlap.go` (#10)
-- [ ] T031 [US1] Implement `--dry-run` and `--force` reporting in
+- [x] T031 [US1] Implement `--dry-run` and `--force` reporting in
       `internal/host/setup.go` (#10)
-- [ ] T032 [US1] Register `hp host-setup` as a root command in
+- [x] T032 [US1] Register `hp host-setup` as a root command in
       `command/host.go` (#10)
 
 **Checkpoint**: `hp host-setup` is idempotent and SC-009 passes.

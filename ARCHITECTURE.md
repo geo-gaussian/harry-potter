@@ -8,10 +8,10 @@ covers jail lifecycle, images, virtual networks, volumes, resource limits and
 system inspection. [BRD.md](./BRD.md) is the phased requirements baseline for
 that goal.
 
-The repository is currently a CLI scaffold. Jail, image, network, volume,
-system and registry commands return a not-implemented error. Command names and
-data types express intent, not working behaviour. Phase 1 of the BRD is the
-first implementation target.
+The repository is a CLI scaffold with its first working command. `hp host-setup`
+validates and prepares a host; the remaining jail, image, network, volume,
+system and registry commands return a not-implemented error. Phase 1 of the BRD
+is the implementation target.
 
 ## 🧩 Current Structure
 
@@ -23,10 +23,11 @@ first implementation target.
 - `internal/config/` resolves flags, `HARRY_POTTER_*` environment variables, the
   YAML configuration file and built-in defaults; `internal/jail/` defines the
   domain types and the jail adapter seam. `internal/runner/` is the only package
-  that executes a host command. `internal/zfs/`, `internal/network/`,
-  `internal/state/`, `internal/encode/` and `internal/host/` define the remaining
-  seams, the JSON state store and event log, the dataset-name codec and the host
-  version probe. No runtime behaviour is wired into the command tree yet.
+  that executes a host command. `internal/zfs/` and `internal/network/` carry the
+  dataset, pf anchor and loopback adapters; `internal/host/` adds the version
+  policy and host setup; `internal/state/` and `internal/encode/` hold the JSON
+  store, event log and dataset-name codec. `hp host-setup` is the first wired
+  command; the remaining operations still return not-implemented.
 - `.specify/` contains the Spec Kit templates, scripts, and workflow;
   `.github/skills/` contains the Copilot skills. Feature specifications will
   normally be created under `specs/`.
@@ -35,8 +36,8 @@ first implementation target.
   14.5 that prepares the dedicated file-backed pool and `pf` anchor; the jail
   lifecycle suite that uses them is added by T087.
 
-The root command reads and validates configuration on startup, but the scaffold
-does not yet apply the settings to a jail runtime. See
+The root command reads and validates configuration on startup. The settings
+drive `host-setup`; they do not yet configure a jail runtime. See
 [DEVELOPMENT.md](./DEVELOPMENT.md) for validation and platform limitations.
 
 ## 🗺️ Planned Architecture
