@@ -88,7 +88,8 @@ counts stay equal. Detach a planning ticket's children before adding it to the
 epic: a parent issue cannot also be a sub-issue.
 
 The project board's Phase field and the milestone remain the grouping; the epic
-is the issue-level rollup.
+is the issue-level rollup. Label the epic `type/epic` and the phase label;
+`make audit-tickets` discovers epics from that label and reports any drift.
 
 ### 📬 Pull Request Lifecycle
 
