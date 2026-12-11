@@ -61,7 +61,7 @@ var imagePullCommand = &cobra.Command{
 	Use:   "pull [OPTIONS] NAME[:TAG|@DIGEST]",
 	Short: "Download an image from a registry",
 	Args:  cobra.ExactArgs(1),
-	RunE:  notImplemented,
+	RunE:  runPull,
 }
 
 var imagePushCommand = &cobra.Command{
