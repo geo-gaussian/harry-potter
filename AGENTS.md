@@ -7,6 +7,8 @@ relevant changes.
 ## 🧭 Working Approach
 
 - Inspect existing code and preserve unrelated work. Keep changes focused.
+- Keep each pull request to one ticket's work and state its size; split larger
+  work by task and keep fixture captures separate.
 - Check the current phase in [BRD.md](./BRD.md) and implement only that phase's
   scope. Do not pull later-phase behaviour forward without a reviewed
   specification.

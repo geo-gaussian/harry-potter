@@ -29,6 +29,16 @@ design. Coding agents should also follow [AGENTS.md](./AGENTS.md).
   their sections and checklist items instead of replacing them with a
   free-form body.
 
+### 📏 Pull Request Size
+
+Keep each pull request to one ticket's work and within roughly 20 changed files
+and 800 added lines, excluding captured fixtures under `testdata/`. Split a
+story by task when it needs more, and treat a fixture capture or refresh as its
+own pull request, as [testdata/README.md](./testdata/README.md) requires. State
+the size in the description and explain why a larger change cannot be split.
+The guide is a review aid, not a CI gate; commits within a pull request should
+still map to tickets so a reviewer can read them one at a time.
+
 ### 📬 Pull Request Lifecycle
 
 Every pull request starts as a draft and stays there until its documentation

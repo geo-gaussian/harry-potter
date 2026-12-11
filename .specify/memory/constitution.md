@@ -95,14 +95,18 @@ template with its sections and checklists intact. Project-authored prose is
 British English, and every heading at levels 1 to 3 begins with a relevant
 emoji; headings and filenames a managed tool requires verbatim are preserved.
 `make check-spelling`, `check-fmt`, `check-yaml-ext`, `vet`, `test` and
-`coverage` are the applicable gates, and `gofmt` formatting is mandatory.
-Golden-fixture refreshes
-MUST land together with the updated version stamp in the same reviewed change.
-Errors MUST surface explicitly, and documentation MUST be updated whenever
-verified behaviour changes. Spike and investigation work MUST be preserved as
-an annotated `spike/` tag, protected against updates and deletion, and published
-as a release carrying its output; a scratch branch is deleted only after that
-evidence is recorded.
+`coverage` are the applicable gates, and `gofmt` formatting is mandatory. Work
+MUST be delivered in pull requests a reviewer can hold in one sitting: one
+ticket's work, split by task when it exceeds the size guide in
+`CONTRIBUTING.md`, with the size stated in the description. Golden-fixture
+captures and refreshes MUST carry their provenance and updated version stamp,
+MUST be their own reviewed change, and MUST NOT be bundled with behaviour.
+Commits within a pull request SHOULD map to tickets so each can be read in
+order. Errors MUST surface explicitly, and documentation MUST be updated
+whenever verified behaviour changes. Spike and investigation work MUST be
+preserved as an annotated `spike/` tag, protected against updates and deletion,
+and published as a release carrying its output; a scratch branch is deleted
+only after that evidence is recorded.
 
 Agents MUST open pull requests as drafts and MUST NOT mark one ready for review
 until they have audited the documentation for relevance, currency and
@@ -137,4 +141,4 @@ MUST state its compliance with these principles and justify any deviation;
 unresolved violations block merge. This constitution takes effect for the version
 whose ratification date is recorded below.
 
-**Version**: 1.3.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-10
+**Version**: 1.4.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-11

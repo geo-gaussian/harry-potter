@@ -4,6 +4,10 @@
 audit below passes, then mark it ready for review. Explain the change and link
 relevant issues or feature specifications. -->
 
+**Size:** N files, M added lines, excluding captured fixtures. Explain why the
+change cannot be split when it exceeds the guide in
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## 🧪 Testing
 
 <!-- List each check as its own checklist item, giving the exact command and

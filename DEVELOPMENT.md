@@ -150,7 +150,9 @@ the supporting output also belong in the issue.
 
 Every pull request is opened as a draft. It becomes ready for review only after
 a documentation audit, and a pull request that needs changes returns to draft
-before anything is edited.
+before anything is edited. Keep each pull request to one ticket and within the
+size guide in [CONTRIBUTING.md](./CONTRIBUTING.md); captured fixtures are their
+own reviewed change.
 
 ### 🔍 Documentation Audit
 
