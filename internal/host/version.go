@@ -3,12 +3,101 @@ package host
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 
 	"github.com/geo-gaussian/harry-potter/internal/runner"
 )
+
+// SupportedRelease is the FreeBSD release branch this binary accepts. Any
+// -pN patch level is accepted.
+const SupportedRelease = "14.5-RELEASE"
+
+// Error classes reported by the host checks.
+var (
+	// ErrUnsupportedPlatform reports a CPU architecture outside amd64 and arm64.
+	ErrUnsupportedPlatform = errors.New("unsupported host architecture")
+	// ErrUnsupportedRelease reports a release outside the pinned branch.
+	ErrUnsupportedRelease = errors.New("unsupported FreeBSD release")
+	// ErrVersionMismatch reports a running kernel and installed userland on
+	// different releases.
+	ErrVersionMismatch = errors.New("kernel and userland releases differ")
+)
+
+// Assessment is the outcome of the version policy.
+type Assessment struct {
+	Warnings []string
+}
+
+// Assess applies the pinned-release policy to a probed version. A release or
+// branch mismatch between the running kernel and installed userland is an
+// error; a newer installed kernel is a reboot-pending warning; a value that
+// cannot be parsed is a best-effort warning.
+func Assess(version Version) (Assessment, error) {
+	if version.Machine != "amd64" && version.Machine != "arm64" {
+		return Assessment{}, fmt.Errorf("%w: %q is not amd64 or arm64",
+			ErrUnsupportedPlatform, version.Machine)
+	}
+
+	assessment := Assessment{}
+	kernel, kernelPatch, kernelOK := splitRelease(version.InstalledKernel)
+	running, runningPatch, runningOK := splitRelease(version.RunningKernel)
+	userland, _, userlandOK := splitRelease(version.InstalledUserland)
+
+	if version.InstalledKernel == "" {
+		return Assessment{}, fmt.Errorf("%w: the installed kernel version is empty",
+			ErrUnsupportedRelease)
+	}
+	if !kernelOK {
+		assessment.Warnings = append(assessment.Warnings,
+			fmt.Sprintf("cannot parse the installed kernel %q; the release check was skipped",
+				version.InstalledKernel))
+	} else if kernel != SupportedRelease {
+		return Assessment{}, fmt.Errorf("%w: found %q, require %s with any -pN patch level",
+			ErrUnsupportedRelease, version.InstalledKernel, SupportedRelease)
+	}
+
+	if !runningOK && version.RunningKernel != "" {
+		assessment.Warnings = append(assessment.Warnings,
+			fmt.Sprintf("cannot parse the running kernel %q", version.RunningKernel))
+	}
+	if !userlandOK && version.InstalledUserland != "" {
+		assessment.Warnings = append(assessment.Warnings,
+			fmt.Sprintf("cannot parse the installed userland %q", version.InstalledUserland))
+	}
+
+	if runningOK && userlandOK && running != userland {
+		return Assessment{}, fmt.Errorf("%w: running kernel %q, installed userland %q",
+			ErrVersionMismatch, version.RunningKernel, version.InstalledUserland)
+	}
+	if kernelOK && runningOK && kernel == running && kernelPatch > runningPatch {
+		assessment.Warnings = append(assessment.Warnings,
+			fmt.Sprintf("installed kernel %q is newer than the running kernel %q; reboot required",
+				version.InstalledKernel, version.RunningKernel))
+	}
+	return assessment, nil
+}
+
+// splitRelease parses 14.5-RELEASE-p5 into its branch and patch level.
+func splitRelease(value string) (string, int, bool) {
+	base := value
+	patch := 0
+	if index := strings.Index(base, "-p"); index >= 0 {
+		number := base[index+2:]
+		base = base[:index]
+		parsed, err := strconv.Atoi(number)
+		if err != nil {
+			return "", 0, false
+		}
+		patch = parsed
+	}
+	if _, ok := versionNumber(base); !ok {
+		return "", 0, false
+	}
+	return base, patch, true
+}
 
 // Fixed binary paths. The probes never rely on PATH.
 const (
