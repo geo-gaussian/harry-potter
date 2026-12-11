@@ -18,6 +18,8 @@ type Params struct {
 	RuntimeMode  RuntimeMode
 	Command      []string
 	ConfigPath   string
+	// Allow lists jail allow.* parameters without the "allow." prefix.
+	Allow []string
 }
 
 // Runtime is one running jail as reported by the host.

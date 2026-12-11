@@ -1,0 +1,362 @@
+package jail
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/geo-gaussian/harry-potter/internal/runner"
+)
+
+func jlsEntryJSON(jid int, hostname, path, ip string) string {
+	return fmt.Sprintf(`{"jid":%d,"ipv4":%q,"hostname":%q,"path":%q}`, jid, ip, hostname, path)
+}
+
+func jlsJSON(entries ...string) string {
+	return `{"__version":"2","jail-information":{"jail":[` + strings.Join(entries, ",") + `]}}`
+}
+
+func TestNewAdapterDefaults(t *testing.T) {
+	adapter := New(runner.NewFake())
+	if adapter.runner == nil {
+		t.Error("runner is nil")
+	}
+	if adapter.jailBinary != DefaultJailBinary || adapter.jlsBinary != DefaultJLSBinary || adapter.jexecBinary != DefaultJExecBinary {
+		t.Error("binary paths are not the defaults")
+	}
+	if adapter.mkdirAll == nil || adapter.writeFile == nil {
+		t.Error("filesystem seam is nil")
+	}
+}
+
+func TestStartWritesTheConfigAndReturnsTheJID(t *testing.T) {
+	params := validJailParams(t)
+	params.ConfigPath = filepath.Join(t.TempDir(), "jails", "a1b2c3d4e5.conf")
+	fake := runner.NewFake(
+		runner.Response{},
+		runner.Response{Stdout: []byte(jlsJSON(jlsEntryJSON(7, "demo", params.Path, "10.0.0.2")))},
+	)
+	adapter := New(fake)
+
+	jid, err := adapter.Start(context.Background(), params)
+	if err != nil {
+		t.Fatalf("Start error: %v", err)
+	}
+	if jid != 7 {
+		t.Errorf("JID = %d, want 7", jid)
+	}
+
+	config, err := os.ReadFile(params.ConfigPath)
+	if err != nil {
+		t.Fatalf("read config: %v", err)
+	}
+	if !strings.Contains(string(config), "demo {") {
+		t.Errorf("config = %q", config)
+	}
+	info, err := os.Stat(params.ConfigPath)
+	if err != nil {
+		t.Fatalf("stat config: %v", err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Errorf("config mode = %o, want 600", info.Mode().Perm())
+	}
+
+	calls := fake.Calls()
+	if len(calls) != 2 {
+		t.Fatalf("calls = %d, want 2", len(calls))
+	}
+	if calls[0].Name != DefaultJailBinary || strings.Join(calls[0].Args, " ") != "-f "+params.ConfigPath+" -c" {
+		t.Errorf("jail call = %+v", calls[0])
+	}
+	if calls[1].Name != DefaultJLSBinary || strings.Join(calls[1].Args, " ") != "--libxo=json -j demo" {
+		t.Errorf("jls call = %+v", calls[1])
+	}
+}
+
+func TestStartReportsARenderFailure(t *testing.T) {
+	params := validJailParams(t)
+	params.Name = "bad name"
+	fake := runner.NewFake()
+	adapter := New(fake)
+
+	if _, err := adapter.Start(context.Background(), params); !errors.Is(err, ErrInvalidParams) {
+		t.Fatalf("Start error = %v, want ErrInvalidParams", err)
+	}
+	if len(fake.Calls()) != 0 {
+		t.Error("a render failure ran a host command")
+	}
+}
+
+func TestStartReportsAConfigDirectoryFailure(t *testing.T) {
+	boom := errors.New("boom")
+	adapter := New(runner.NewFake())
+	adapter.mkdirAll = func(string, os.FileMode) error { return boom }
+
+	if _, err := adapter.Start(context.Background(), validJailParams(t)); !errors.Is(err, boom) {
+		t.Fatalf("Start error = %v, want %v", err, boom)
+	}
+}
+
+func TestStartReportsAConfigWriteFailure(t *testing.T) {
+	boom := errors.New("boom")
+	adapter := New(runner.NewFake())
+	adapter.writeFile = func(string, []byte) error { return boom }
+
+	if _, err := adapter.Start(context.Background(), validJailParams(t)); !errors.Is(err, boom) {
+		t.Fatalf("Start error = %v, want %v", err, boom)
+	}
+}
+
+func TestStartReportsJailFailures(t *testing.T) {
+	boom := errors.New("boom")
+	cases := []struct {
+		name     string
+		response runner.Response
+		want     error
+	}{
+		{name: "runner", response: runner.Response{Err: boom}, want: boom},
+		{name: "exit", response: runner.Response{ExitCode: 1, Stderr: []byte("bad config")}},
+	}
+
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fake := runner.NewFake(testCase.response)
+			adapter := New(fake)
+			_, err := adapter.Start(context.Background(), validJailParams(t))
+			if err == nil {
+				t.Fatal("Start returned no error")
+			}
+			if testCase.want != nil && !errors.Is(err, testCase.want) {
+				t.Fatalf("Start error = %v, want %v", err, testCase.want)
+			}
+			if testCase.name == "exit" && !strings.Contains(err.Error(), "bad config") {
+				t.Errorf("Start error = %v, want the stderr", err)
+			}
+			if len(fake.Calls()) != 1 {
+				t.Errorf("calls = %d, want only jail", len(fake.Calls()))
+			}
+		})
+	}
+}
+
+func TestStartReportsJLSFailures(t *testing.T) {
+	boom := errors.New("boom")
+	params := validJailParams(t)
+	cases := []struct {
+		name     string
+		response runner.Response
+		want     string
+	}{
+		{name: "runner", response: runner.Response{Err: boom}, want: "boom"},
+		{name: "exit", response: runner.Response{ExitCode: 1, Stderr: []byte("no jail")}, want: "no jail"},
+		{name: "bad json", response: runner.Response{Stdout: []byte("{")}},
+		{name: "version", response: runner.Response{Stdout: []byte(`{"__version":"3","jail-information":{"jail":[]}}`)}},
+		{name: "empty", response: runner.Response{Stdout: []byte(jlsJSON())}},
+		{
+			name: "multiple",
+			response: runner.Response{Stdout: []byte(jlsJSON(
+				jlsEntryJSON(1, "demo", params.Path, "10.0.0.2"),
+				jlsEntryJSON(2, "demo", params.Path, "10.0.0.2"),
+			))},
+		},
+		{name: "zero jid", response: runner.Response{Stdout: []byte(jlsJSON(jlsEntryJSON(0, "demo", params.Path, "10.0.0.2")))}, want: "invalid JID"},
+	}
+
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fake := runner.NewFake(runner.Response{}, testCase.response)
+			adapter := New(fake)
+			_, err := adapter.Start(context.Background(), params)
+			if err == nil {
+				t.Fatal("Start returned no error")
+			}
+			if testCase.want != "" && !strings.Contains(err.Error(), testCase.want) {
+				t.Errorf("Start error = %v, want %q", err, testCase.want)
+			}
+		})
+	}
+}
+
+func TestList(t *testing.T) {
+	fake := runner.NewFake(runner.Response{Stdout: []byte(jlsJSON(
+		jlsEntryJSON(1, "demo", "/zroot/azkaban/jails/a1b2c3d4e5", "10.0.0.2"),
+		jlsEntryJSON(2, "web", "/zroot/azkaban/jails/bbbbbbbbbb", "10.0.0.3"),
+	))})
+	adapter := New(fake)
+
+	runtimes, err := adapter.List(context.Background())
+	if err != nil {
+		t.Fatalf("List error: %v", err)
+	}
+	if len(runtimes) != 2 {
+		t.Fatalf("runtimes = %+v", runtimes)
+	}
+	if runtimes[0] != (Runtime{JID: 1, Name: "demo", Path: "/zroot/azkaban/jails/a1b2c3d4e5", IP: "10.0.0.2"}) {
+		t.Errorf("runtime[0] = %+v", runtimes[0])
+	}
+	if runtimes[1].Name != "web" || runtimes[1].JID != 2 {
+		t.Errorf("runtime[1] = %+v", runtimes[1])
+	}
+}
+
+func TestListReportsFailures(t *testing.T) {
+	boom := errors.New("boom")
+	cases := []struct {
+		name     string
+		response runner.Response
+		want     error
+	}{
+		{name: "runner", response: runner.Response{Err: boom}, want: boom},
+		{name: "exit", response: runner.Response{ExitCode: 1, Stderr: []byte("jls failed")}},
+		{name: "bad json", response: runner.Response{Stdout: []byte("{")}},
+		{name: "version", response: runner.Response{Stdout: []byte(`{"__version":"1","jail-information":{"jail":[]}}`)}},
+	}
+
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			adapter := New(runner.NewFake(testCase.response))
+			if _, err := adapter.List(context.Background()); err == nil {
+				t.Fatal("List returned no error")
+			}
+		})
+	}
+}
+
+func TestExec(t *testing.T) {
+	fake := runner.NewFake(
+		runner.Response{Stdout: []byte("captured")},
+		runner.Response{ExitCode: 3},
+	)
+	adapter := New(fake)
+	command := []string{"/bin/sh", "-c", "exit 3"}
+
+	result, err := adapter.Exec(context.Background(), "demo", command, false)
+	if err != nil {
+		t.Fatalf("Exec error: %v", err)
+	}
+	if string(result.Stdout) != "captured" {
+		t.Errorf("Stdout = %q", result.Stdout)
+	}
+
+	result, err = adapter.Exec(context.Background(), "demo", command, true)
+	if err != nil {
+		t.Fatalf("attached Exec error: %v", err)
+	}
+	if result.ExitCode != 3 {
+		t.Errorf("ExitCode = %d, want 3", result.ExitCode)
+	}
+
+	calls := fake.Calls()
+	if len(calls) != 2 || calls[0].Name != DefaultJExecBinary {
+		t.Fatalf("calls = %+v", calls)
+	}
+	if strings.Join(calls[0].Args, " ") != "demo /bin/sh -c exit 3" {
+		t.Errorf("exec args = %v", calls[0].Args)
+	}
+}
+
+func TestExecRejectsInvalidParameters(t *testing.T) {
+	adapter := New(runner.NewFake())
+	if _, err := adapter.Exec(context.Background(), "", []string{"/bin/sh"}, false); !errors.Is(err, ErrInvalidParams) {
+		t.Fatalf("Exec empty ref error = %v", err)
+	}
+	if _, err := adapter.Exec(context.Background(), "demo", nil, false); !errors.Is(err, ErrInvalidParams) {
+		t.Fatalf("Exec empty command error = %v", err)
+	}
+}
+
+func TestStopAndRemove(t *testing.T) {
+	boom := errors.New("boom")
+	for _, method := range []string{"stop", "remove"} {
+		t.Run(method, func(t *testing.T) {
+			fake := runner.NewFake(runner.Response{}, runner.Response{ExitCode: 1, Stderr: []byte("missing")})
+			adapter := New(fake)
+
+			var err error
+			if method == "stop" {
+				err = adapter.Stop(context.Background(), "demo", "SIGTERM", time.Second)
+			} else {
+				err = adapter.Remove(context.Background(), "demo")
+			}
+			if err != nil {
+				t.Fatalf("%s error: %v", method, err)
+			}
+
+			if method == "stop" {
+				err = adapter.Stop(context.Background(), "demo", "SIGTERM", time.Second)
+			} else {
+				err = adapter.Remove(context.Background(), "demo")
+			}
+			if err == nil || !strings.Contains(err.Error(), "missing") {
+				t.Fatalf("%s error = %v, want the stderr", method, err)
+			}
+
+			adapter = New(runner.NewFake(runner.Response{Err: boom}))
+			if method == "stop" {
+				err = adapter.Stop(context.Background(), "demo", "", 0)
+			} else {
+				err = adapter.Remove(context.Background(), "demo")
+			}
+			if !errors.Is(err, boom) {
+				t.Fatalf("%s error = %v, want %v", method, err, boom)
+			}
+		})
+	}
+}
+
+func TestStopAndRemoveRejectAnEmptyReference(t *testing.T) {
+	adapter := New(runner.NewFake())
+	if err := adapter.Stop(context.Background(), "", "", 0); !errors.Is(err, ErrInvalidParams) {
+		t.Errorf("Stop error = %v", err)
+	}
+	if err := adapter.Remove(context.Background(), ""); !errors.Is(err, ErrInvalidParams) {
+		t.Errorf("Remove error = %v", err)
+	}
+}
+
+func TestWriteConfigReplacesTheFileAndForcesMode(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "demo.conf")
+	if err := os.WriteFile(path, []byte("old"), 0o644); err != nil {
+		t.Fatalf("write old config: %v", err)
+	}
+	if err := writeConfig(path, []byte("new")); err != nil {
+		t.Fatalf("writeConfig error: %v", err)
+	}
+	contents, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read config: %v", err)
+	}
+	if string(contents) != "new" {
+		t.Errorf("contents = %q", contents)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatalf("stat config: %v", err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Errorf("mode = %o, want 600", info.Mode().Perm())
+	}
+}
+
+func TestWriteConfigReportsFailures(t *testing.T) {
+	missingParent := filepath.Join(t.TempDir(), "missing", "demo.conf")
+	if err := writeConfig(missingParent, []byte("x")); err == nil {
+		t.Fatal("writeConfig returned no error for a missing parent")
+	}
+
+	directory := filepath.Join(t.TempDir(), "not-empty")
+	if err := os.Mkdir(directory, 0o700); err != nil {
+		t.Fatalf("create directory: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(directory, "child"), []byte("x"), 0o600); err != nil {
+		t.Fatalf("write child: %v", err)
+	}
+	if err := writeConfig(directory, []byte("x")); err == nil {
+		t.Fatal("writeConfig returned no error for a non-empty directory")
+	}
+}
