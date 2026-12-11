@@ -58,10 +58,12 @@ thread.
 
 ### 🚦 Definition of Ready
 
-Before implementation starts, a ticket has a phase label, the matching phase
-milestone, the phase delivery epic and an item on the project board. The
-project's *Auto-add to project* workflow must stay enabled so new issues reach
-the board; check it when the board looks incomplete.
+Before implementation starts, a delivery ticket has a phase label, the matching
+phase milestone, the phase delivery epic and an item on the project board.
+Process and tooling tickets are grouped on the board by Phase but do not join
+the phase milestone or epic. The project's *Auto-add to project* workflow must
+stay enabled so new issues reach the board; check it when the board looks
+incomplete.
 
 Link a pull request with a closing keyword such as `Closes #12` only when the
 merge completes the ticket's whole definition of done. A partially complete
