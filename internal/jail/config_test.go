@@ -168,6 +168,19 @@ func TestRenderConfigRejectsUnsafeParameters(t *testing.T) {
 	}
 }
 
+func TestValidName(t *testing.T) {
+	for _, name := range []string{"demo", "hp-a1b2c3d4e5", "a.b-c_d", "1demo"} {
+		if !ValidName(name) {
+			t.Errorf("ValidName(%q) = false, want true", name)
+		}
+	}
+	for _, name := range []string{"", "-demo", "bad name", "bad/name", ".demo"} {
+		if ValidName(name) {
+			t.Errorf("ValidName(%q) = true, want false", name)
+		}
+	}
+}
+
 func TestShellQuote(t *testing.T) {
 	cases := map[string]string{
 		"plain":   "'plain'",

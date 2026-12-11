@@ -1,0 +1,123 @@
+package command
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/geo-gaussian/harry-potter/internal/config"
+	"github.com/geo-gaussian/harry-potter/internal/host"
+	"github.com/geo-gaussian/harry-potter/internal/jail"
+	"github.com/geo-gaussian/harry-potter/internal/lifecycle"
+	"github.com/geo-gaussian/harry-potter/internal/network"
+	"github.com/geo-gaussian/harry-potter/internal/runner"
+	"github.com/geo-gaussian/harry-potter/internal/state"
+	"github.com/geo-gaussian/harry-potter/internal/zfs"
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
+	"github.com/spf13/viper"
+)
+
+// runService is the part of lifecycle.Runner the command needs.
+type runService interface {
+	Run(ctx context.Context, ref string, options lifecycle.RunOptions) (jail.Jail, error)
+}
+
+// devfsRulesetFactory is a seam so command tests never read /etc/devfs.rules.
+var devfsRulesetFactory = func() (string, error) {
+	return host.DevfsRulesetNumber(host.DevfsRulesPath)
+}
+
+// runFactory is a seam so command tests never touch the host.
+var runFactory = func() (runService, lifecycle.RunOptions, error) {
+	cfg, err := config.Load(viper.GetViper())
+	if err != nil {
+		return nil, lifecycle.RunOptions{}, err
+	}
+	ruleset, err := devfsRulesetFactory()
+	if err != nil {
+		return nil, lifecycle.RunOptions{}, err
+	}
+
+	hostRunner := runner.New()
+	service := lifecycle.New(
+		zfs.New(hostRunner),
+		jail.New(hostRunner),
+		network.NewLoopback(hostRunner),
+		state.New(cfg.DataDir),
+	)
+	return service, lifecycle.RunOptions{
+		DatasetRoot:  cfg.ZFS.Dataset,
+		DataDir:      cfg.DataDir,
+		Subnet:       cfg.Network.LoopbackSubnet,
+		Interface:    cfg.Network.LoopbackInterface,
+		DevfsRuleset: ruleset,
+	}, nil
+}
+
+func runJail(invoked *cobra.Command, args []string) error {
+	if err := rejectRunFlags(invoked); err != nil {
+		return err
+	}
+	detach, _ := invoked.Flags().GetBool("detach")
+	if !detach {
+		return fmt.Errorf("run: attached mode is not implemented yet; pass -d")
+	}
+	if len(args) == 0 {
+		return fmt.Errorf("run: an image is required")
+	}
+
+	runtimeFlag, _ := invoked.Flags().GetString("runtime")
+	mode, err := runtimeMode(runtimeFlag)
+	if err != nil {
+		return err
+	}
+	name, _ := invoked.Flags().GetString("name")
+	ip, _ := invoked.Flags().GetString("ip")
+
+	service, options, err := runFactory()
+	if err != nil {
+		return err
+	}
+	options.Name = name
+	options.IP = ip
+	options.RuntimeMode = mode
+	options.Command = args[1:]
+
+	record, err := service.Run(invoked.Context(), args[0], options)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintln(invoked.OutOrStdout(), record.ID)
+	return nil
+}
+
+func rejectRunFlags(invoked *cobra.Command) error {
+	supported := map[string]bool{
+		"detach":  true,
+		"name":    true,
+		"ip":      true,
+		"runtime": true,
+	}
+	unsupported := ""
+	invoked.Flags().Visit(func(flag *pflag.Flag) {
+		if flag.Changed && !supported[flag.Name] && unsupported == "" {
+			unsupported = flag.Name
+		}
+	})
+	if unsupported != "" {
+		return fmt.Errorf("run: --%s is not supported in Phase 1", unsupported)
+	}
+	return nil
+}
+
+func runtimeMode(value string) (jail.RuntimeMode, error) {
+	switch strings.ToLower(value) {
+	case "", "ep", "entry-point":
+		return jail.RuntimeEntryPoint, nil
+	case "rc", "run-control", "run-commands":
+		return jail.RuntimeRunControl, nil
+	default:
+		return "", fmt.Errorf("%w: unknown runtime mode %q", lifecycle.ErrInvalidOptions, value)
+	}
+}

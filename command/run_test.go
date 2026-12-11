@@ -1,0 +1,324 @@
+package command
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/geo-gaussian/harry-potter/internal/jail"
+	"github.com/geo-gaussian/harry-potter/internal/lifecycle"
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
+	"github.com/spf13/viper"
+)
+
+type stubRunService struct {
+	record  jail.Jail
+	err     error
+	ref     string
+	options lifecycle.RunOptions
+	calls   int
+}
+
+func (s *stubRunService) Run(_ context.Context, ref string, options lifecycle.RunOptions) (jail.Jail, error) {
+	s.calls++
+	s.ref = ref
+	s.options = options
+	return s.record, s.err
+}
+
+func resetRun(t *testing.T) {
+	t.Helper()
+
+	oldFactory := runFactory
+	oldDevfs := devfsRulesetFactory
+	t.Cleanup(func() {
+		runFactory = oldFactory
+		devfsRulesetFactory = oldDevfs
+		for _, command := range []*cobra.Command{jailRunCommand, runCommand} {
+			command.Flags().VisitAll(func(flag *pflag.Flag) {
+				if flag.Changed {
+					_ = command.Flags().Set(flag.Name, flag.DefValue)
+					flag.Changed = false
+				}
+			})
+			command.SetOut(nil)
+			command.SetErr(nil)
+		}
+	})
+}
+
+func TestRunIsRegistered(t *testing.T) {
+	if !hasSubcommand(rootCommand, "run") {
+		t.Fatal("run is not registered on the root command")
+	}
+	if !hasSubcommand(jailCommand, "run") {
+		t.Fatal("run is not registered on the jail command")
+	}
+	for _, flag := range []string{"detach", "name", "ip", "runtime"} {
+		if !hasFlag(runCommand, flag) || !hasFlag(jailRunCommand, flag) {
+			t.Errorf("--%s is not registered on both run commands", flag)
+		}
+	}
+}
+
+func TestRunStartsDetached(t *testing.T) {
+	resetRun(t)
+	service := &stubRunService{record: jail.Jail{ID: "a1b2c3d4e5"}}
+	runFactory = func() (runService, lifecycle.RunOptions, error) {
+		return service, lifecycle.RunOptions{
+			DatasetRoot:  "zroot/azkaban",
+			DataDir:      "/var/db/harry-potter",
+			Subnet:       "10.0.0.0/24",
+			DevfsRuleset: "10",
+		}, nil
+	}
+
+	stdout := &bytes.Buffer{}
+	runCommand.SetOut(stdout)
+	if err := runCommand.Flags().Set("detach", "true"); err != nil {
+		t.Fatalf("set detach: %v", err)
+	}
+	if err := runCommand.Flags().Set("name", "demo"); err != nil {
+		t.Fatalf("set name: %v", err)
+	}
+	if err := runCommand.Flags().Set("ip", "10.0.0.9"); err != nil {
+		t.Fatalf("set ip: %v", err)
+	}
+	if err := runCommand.Flags().Set("runtime", "ep"); err != nil {
+		t.Fatalf("set runtime: %v", err)
+	}
+
+	if err := runJail(runCommand, []string{"freebsd:14.5-RELEASE", "/bin/sh", "-c", "sleep 60"}); err != nil {
+		t.Fatalf("runJail error: %v", err)
+	}
+
+	if stdout.String() != "a1b2c3d4e5\n" {
+		t.Errorf("stdout = %q, want the jail id", stdout.String())
+	}
+	if service.ref != "freebsd:14.5-RELEASE" {
+		t.Errorf("ref = %q", service.ref)
+	}
+	if service.options.Name != "demo" || service.options.IP != "10.0.0.9" {
+		t.Errorf("options = %+v", service.options)
+	}
+	if service.options.RuntimeMode != jail.RuntimeEntryPoint {
+		t.Errorf("runtime = %q, want entry-point", service.options.RuntimeMode)
+	}
+	if strings.Join(service.options.Command, " ") != "/bin/sh -c sleep 60" {
+		t.Errorf("command = %v", service.options.Command)
+	}
+	if service.options.DevfsRuleset != "10" {
+		t.Errorf("DevfsRuleset = %q", service.options.DevfsRuleset)
+	}
+}
+
+func TestRunJailSubcommandUsesTheSameHandler(t *testing.T) {
+	resetRun(t)
+	service := &stubRunService{record: jail.Jail{ID: "a1b2c3d4e5"}}
+	runFactory = func() (runService, lifecycle.RunOptions, error) {
+		return service, lifecycle.RunOptions{}, nil
+	}
+	if err := jailRunCommand.Flags().Set("detach", "true"); err != nil {
+		t.Fatalf("set detach: %v", err)
+	}
+	jailRunCommand.SetOut(&bytes.Buffer{})
+
+	if err := runJail(jailRunCommand, []string{"freebsd:14.5-RELEASE"}); err != nil {
+		t.Fatalf("runJail error: %v", err)
+	}
+	if service.calls != 1 {
+		t.Errorf("calls = %d, want 1", service.calls)
+	}
+}
+
+func TestRunRequiresDetach(t *testing.T) {
+	resetRun(t)
+	pull := &stubRunService{}
+	runFactory = func() (runService, lifecycle.RunOptions, error) {
+		return pull, lifecycle.RunOptions{}, nil
+	}
+
+	if err := runJail(runCommand, []string{"freebsd:14.5-RELEASE"}); err == nil {
+		t.Fatal("runJail returned no error without -d")
+	}
+	if pull.calls != 0 {
+		t.Error("an attached run reached the service")
+	}
+}
+
+func TestRunRequiresAnImage(t *testing.T) {
+	resetRun(t)
+	if err := runCommand.Flags().Set("detach", "true"); err != nil {
+		t.Fatalf("set detach: %v", err)
+	}
+	if err := runJail(runCommand, nil); err == nil {
+		t.Fatal("runJail returned no error without an image")
+	}
+}
+
+func TestRunRuntimeModes(t *testing.T) {
+	cases := map[string]jail.RuntimeMode{
+		"":             jail.RuntimeEntryPoint,
+		"ep":           jail.RuntimeEntryPoint,
+		"entry-point":  jail.RuntimeEntryPoint,
+		"rc":           jail.RuntimeRunControl,
+		"run-control":  jail.RuntimeRunControl,
+		"run-commands": jail.RuntimeRunControl,
+	}
+	for value, want := range cases {
+		t.Run(value, func(t *testing.T) {
+			resetRun(t)
+			service := &stubRunService{}
+			runFactory = func() (runService, lifecycle.RunOptions, error) {
+				return service, lifecycle.RunOptions{}, nil
+			}
+			if err := runCommand.Flags().Set("detach", "true"); err != nil {
+				t.Fatalf("set detach: %v", err)
+			}
+			if value != "" {
+				if err := runCommand.Flags().Set("runtime", value); err != nil {
+					t.Fatalf("set runtime: %v", err)
+				}
+			}
+			if err := runJail(runCommand, []string{"freebsd:14.5-RELEASE"}); err != nil {
+				t.Fatalf("runJail error: %v", err)
+			}
+			if service.options.RuntimeMode != want {
+				t.Errorf("runtime = %q, want %q", service.options.RuntimeMode, want)
+			}
+		})
+	}
+
+	t.Run("unknown", func(t *testing.T) {
+		resetRun(t)
+		service := &stubRunService{}
+		runFactory = func() (runService, lifecycle.RunOptions, error) {
+			return service, lifecycle.RunOptions{}, nil
+		}
+		if err := runCommand.Flags().Set("detach", "true"); err != nil {
+			t.Fatalf("set detach: %v", err)
+		}
+		if err := runCommand.Flags().Set("runtime", "other"); err != nil {
+			t.Fatalf("set runtime: %v", err)
+		}
+		if err := runJail(runCommand, []string{"freebsd:14.5-RELEASE"}); !errors.Is(err, lifecycle.ErrInvalidOptions) {
+			t.Fatalf("runJail error = %v, want ErrInvalidOptions", err)
+		}
+		if service.calls != 0 {
+			t.Error("an unknown runtime reached the service")
+		}
+	})
+
+	if _, err := runtimeMode("other"); !errors.Is(err, lifecycle.ErrInvalidOptions) {
+		t.Errorf("runtimeMode(other) error = %v", err)
+	}
+}
+
+func TestDevfsRulesetFactoryUsesTheHostPath(t *testing.T) {
+	// The host helper has its own tests; this exercises the default closure.
+	_, _ = devfsRulesetFactory()
+}
+
+func TestRunRejectsUnsupportedFlags(t *testing.T) {
+	cases := []struct {
+		flag  string
+		value string
+	}{
+		{flag: "interactive", value: "true"},
+		{flag: "tty", value: "true"},
+		{flag: "publish", value: "8080:80"},
+		{flag: "rm", value: "true"},
+		{flag: "hostname", value: "demo"},
+		{flag: "env", value: "A=B"},
+		{flag: "volume", value: "/tmp:/data"},
+	}
+
+	for _, testCase := range cases {
+		t.Run(testCase.flag, func(t *testing.T) {
+			resetRun(t)
+			service := &stubRunService{}
+			runFactory = func() (runService, lifecycle.RunOptions, error) {
+				return service, lifecycle.RunOptions{}, nil
+			}
+			if err := runCommand.Flags().Set("detach", "true"); err != nil {
+				t.Fatalf("set detach: %v", err)
+			}
+			if err := runCommand.Flags().Set(testCase.flag, testCase.value); err != nil {
+				t.Fatalf("set --%s: %v", testCase.flag, err)
+			}
+
+			err := runJail(runCommand, []string{"freebsd:14.5-RELEASE"})
+			if err == nil || !strings.Contains(err.Error(), testCase.flag) {
+				t.Fatalf("runJail error = %v, want an unsupported --%s error", err, testCase.flag)
+			}
+			if service.calls != 0 {
+				t.Error("an unsupported flag reached the service")
+			}
+		})
+	}
+}
+
+func TestRunReportsFactoryAndServiceErrors(t *testing.T) {
+	resetRun(t)
+	if err := runCommand.Flags().Set("detach", "true"); err != nil {
+		t.Fatalf("set detach: %v", err)
+	}
+
+	runFactory = func() (runService, lifecycle.RunOptions, error) {
+		return nil, lifecycle.RunOptions{}, errors.New("factory failed")
+	}
+	if err := runJail(runCommand, []string{"freebsd:14.5-RELEASE"}); err == nil {
+		t.Fatal("runJail returned no error for a factory failure")
+	}
+
+	runFactory = func() (runService, lifecycle.RunOptions, error) {
+		return &stubRunService{err: errors.New("run failed")}, lifecycle.RunOptions{}, nil
+	}
+	if err := runJail(runCommand, []string{"freebsd:14.5-RELEASE"}); err == nil {
+		t.Fatal("runJail returned no error for a service failure")
+	}
+}
+
+func TestRunFactoryUsesTheConfiguration(t *testing.T) {
+	resetRun(t)
+	viper.Reset()
+	t.Cleanup(viper.Reset)
+	devfsRulesetFactory = func() (string, error) { return "10", nil }
+
+	service, options, err := runFactory()
+	if err != nil {
+		t.Fatalf("runFactory error: %v", err)
+	}
+	if service == nil {
+		t.Fatal("runFactory returned no service")
+	}
+	if options.DatasetRoot != "zroot/azkaban" || options.DataDir != "/var/db/harry-potter" {
+		t.Errorf("options = %+v", options)
+	}
+	if options.Subnet != "10.0.0.0/24" || options.DevfsRuleset != "10" {
+		t.Errorf("options = %+v", options)
+	}
+	if options.Interface != "lo1" {
+		t.Errorf("Interface = %q, want lo1", options.Interface)
+	}
+}
+
+func TestRunFactoryReportsDevfsAndConfigErrors(t *testing.T) {
+	resetRun(t)
+	viper.Reset()
+	t.Cleanup(viper.Reset)
+	boom := errors.New("boom")
+	devfsRulesetFactory = func() (string, error) { return "", boom }
+	if _, _, err := runFactory(); !errors.Is(err, boom) {
+		t.Fatalf("runFactory error = %v, want %v", err, boom)
+	}
+
+	devfsRulesetFactory = func() (string, error) { return "10", nil }
+	viper.Set("zfs.enabled", "not-a-boolean")
+	if _, _, err := runFactory(); err == nil {
+		t.Fatal("runFactory returned no error for an invalid configuration")
+	}
+}

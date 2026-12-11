@@ -357,6 +357,90 @@ func TestEnsureLoopbackCreatesAndPersists(t *testing.T) {
 	}
 }
 
+func TestAddAndRemoveAddress(t *testing.T) {
+	fake := runner.NewFake(runner.Response{}, runner.Response{})
+	adapter, _ := newTestLoopback(t, fake)
+
+	if err := adapter.AddAddress(context.Background(), testInterface, "10.0.0.2/24"); err != nil {
+		t.Fatalf("AddAddress error: %v", err)
+	}
+	if err := adapter.RemoveAddress(context.Background(), testInterface, "10.0.0.2/24"); err != nil {
+		t.Fatalf("RemoveAddress error: %v", err)
+	}
+
+	calls := fake.Calls()
+	if len(calls) != 2 {
+		t.Fatalf("recorded %d calls, want 2", len(calls))
+	}
+	if got := strings.Join(calls[0].Args, " "); got != "lo1 inet 10.0.0.2/24 alias" {
+		t.Errorf("add args = %q", got)
+	}
+	if got := strings.Join(calls[1].Args, " "); got != "lo1 inet 10.0.0.2/24 -alias" {
+		t.Errorf("remove args = %q", got)
+	}
+}
+
+func TestAddAddressRejectsInvalidParameters(t *testing.T) {
+	fake := runner.NewFake()
+	adapter, _ := newTestLoopback(t, fake)
+
+	if err := adapter.AddAddress(context.Background(), "bad interface", "10.0.0.2/24"); !errors.Is(err, ErrInvalidInterface) {
+		t.Errorf("AddAddress interface error = %v", err)
+	}
+	if err := adapter.AddAddress(context.Background(), testInterface, "not-a-cidr"); !errors.Is(err, ErrInvalidBlock) {
+		t.Errorf("AddAddress block error = %v", err)
+	}
+	if err := adapter.RemoveAddress(context.Background(), "bad interface", "10.0.0.2/24"); !errors.Is(err, ErrInvalidInterface) {
+		t.Errorf("RemoveAddress interface error = %v", err)
+	}
+	if err := adapter.RemoveAddress(context.Background(), testInterface, "not-a-cidr"); !errors.Is(err, ErrInvalidBlock) {
+		t.Errorf("RemoveAddress block error = %v", err)
+	}
+	if len(fake.Calls()) != 0 {
+		t.Error("invalid parameters ran ifconfig")
+	}
+}
+
+func TestAddAndRemoveAddressReportFailures(t *testing.T) {
+	boom := errors.New("boom")
+	cases := []struct {
+		name   string
+		call   func(*LoopbackAdapter) error
+		runner []runner.Response
+	}{
+		{
+			name: "add runner",
+			call: func(a *LoopbackAdapter) error {
+				return a.AddAddress(context.Background(), testInterface, "10.0.0.2/24")
+			},
+			runner: []runner.Response{{Err: boom}},
+		},
+		{
+			name: "add exit",
+			call: func(a *LoopbackAdapter) error {
+				return a.AddAddress(context.Background(), testInterface, "10.0.0.2/24")
+			},
+			runner: []runner.Response{{ExitCode: 1, Stderr: []byte("bad address")}},
+		},
+		{
+			name: "remove exit",
+			call: func(a *LoopbackAdapter) error {
+				return a.RemoveAddress(context.Background(), testInterface, "10.0.0.2/24")
+			},
+			runner: []runner.Response{{ExitCode: 1, Stderr: []byte("bad address")}},
+		},
+	}
+
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			adapter, _ := newTestLoopback(t, runner.NewFake(testCase.runner...))
+			if err := testCase.call(adapter); err == nil {
+				t.Fatal("address operation returned no error")
+			}
+		})
+	}
+}
+
 func TestEnsureLoopbackIsIdempotent(t *testing.T) {
 	_, path := newTestLoopback(t, runner.NewFake())
 	if err := os.WriteFile(path, []byte(netifBlock(testInterface, testHostCIDR)), 0o644); err != nil {

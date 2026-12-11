@@ -36,6 +36,11 @@ var (
 	}
 )
 
+// ValidName reports whether name is safe to use as a jail name and block name.
+func ValidName(name string) bool {
+	return jailNamePattern.MatchString(name)
+}
+
 // RenderConfig returns the jail(8) configuration for params.
 //
 // The file is not a shell script: values are quoted once for the jail config
@@ -43,7 +48,7 @@ var (
 // exec.start. The adapter passes the config path to jail(8) as a separate
 // argument, so no parameter is ever interpolated into a host shell command.
 func RenderConfig(params Params) ([]byte, error) {
-	if !jailNamePattern.MatchString(params.Name) {
+	if !ValidName(params.Name) {
 		return nil, fmt.Errorf("%w: name %q is not a valid jail name", ErrInvalidParams, params.Name)
 	}
 	if params.Path == "" || !filepath.IsAbs(params.Path) || hasControl(params.Path) {

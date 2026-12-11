@@ -255,6 +255,22 @@ func (a *LoopbackAdapter) planNetif(ifName, cidr string) (string, bool, error) {
 	return UpdateNetif(string(contents), ifName, cidr)
 }
 
+// AddAddress adds cidr as an alias on ifName.
+func (a *LoopbackAdapter) AddAddress(ctx context.Context, ifName, cidr string) error {
+	if _, _, err := gatewayPrefix(ifName, cidr); err != nil {
+		return err
+	}
+	return a.runIfconfig(ctx, ifName, "inet", cidr, "alias")
+}
+
+// RemoveAddress removes cidr from ifName.
+func (a *LoopbackAdapter) RemoveAddress(ctx context.Context, ifName, cidr string) error {
+	if _, _, err := gatewayPrefix(ifName, cidr); err != nil {
+		return err
+	}
+	return a.runIfconfig(ctx, ifName, "inet", cidr, "-alias")
+}
+
 func (a *LoopbackAdapter) runIfconfig(ctx context.Context, ifName string, args ...string) error {
 	command := append([]string{ifName}, args...)
 	result, err := a.runner.Run(ctx, a.ifconfigBinary, command...)

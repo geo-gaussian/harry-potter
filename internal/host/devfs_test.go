@@ -69,3 +69,60 @@ func TestCheckDevfsRulesetReportsAReadError(t *testing.T) {
 		t.Fatalf("read error was misclassified: %v", err)
 	}
 }
+
+func TestDevfsRulesetNumber(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "devfs.rules")
+	contents := "# other rules\n[other=4]\n[harry-potter=12]\nadd include $devfsrules_hide_all\n"
+	if err := os.WriteFile(path, []byte(contents), 0o644); err != nil {
+		t.Fatalf("write rules: %v", err)
+	}
+
+	number, err := DevfsRulesetNumber(path)
+	if err != nil {
+		t.Fatalf("DevfsRulesetNumber error: %v", err)
+	}
+	if number != "12" {
+		t.Errorf("number = %q, want 12", number)
+	}
+}
+
+func TestDevfsRulesetNumberReportsMissingSets(t *testing.T) {
+	cases := map[string]string{
+		"empty":         "",
+		"unrelated":     "[other=10]\n",
+		"malformed set": "[harry-potter=x]\n",
+	}
+	for name, contents := range cases {
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "devfs.rules")
+			if err := os.WriteFile(path, []byte(contents), 0o644); err != nil {
+				t.Fatalf("write rules: %v", err)
+			}
+
+			if _, err := DevfsRulesetNumber(path); !errors.Is(err, ErrDevfsRulesetMissing) {
+				t.Fatalf("DevfsRulesetNumber error = %v, want ErrDevfsRulesetMissing", err)
+			}
+		})
+	}
+}
+
+func TestDevfsRulesetNumberReportsAMissingFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "devfs.rules")
+
+	if _, err := DevfsRulesetNumber(path); !errors.Is(err, ErrDevfsRulesetMissing) {
+		t.Fatalf("DevfsRulesetNumber error = %v, want ErrDevfsRulesetMissing", err)
+	}
+}
+
+func TestDevfsRulesetNumberReportsAReadError(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "devfs.rules")
+	if err := os.Mkdir(path, 0o700); err != nil {
+		t.Fatalf("create directory: %v", err)
+	}
+
+	if _, err := DevfsRulesetNumber(path); err == nil {
+		t.Fatal("DevfsRulesetNumber returned no error for a directory")
+	} else if errors.Is(err, ErrDevfsRulesetMissing) {
+		t.Fatalf("read error was misclassified: %v", err)
+	}
+}
