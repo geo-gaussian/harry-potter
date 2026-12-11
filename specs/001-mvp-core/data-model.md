@@ -222,7 +222,9 @@ demo {
 ```
 
 The file is created with mode `0600`, never sourced by a shell, and removed by
-`rm`.
+`rm`. The jail is started with `jail -f <file> -c` and stopped with
+`jail -r <name>`; `jail -f <file> -r` is invalid without a name. `exec.stop`
+must name a valid FreeBSD path.
 
 ## 🔄 State Machine
 

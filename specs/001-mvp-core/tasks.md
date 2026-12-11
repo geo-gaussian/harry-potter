@@ -169,7 +169,8 @@ nothing.
 - [ ] T039 [P] [US2] Implement checksum retrieval and verification in
       `internal/image/checksum.go` (#14)
 - [ ] T040 [P] [US2] Implement safe `base.txz` extraction in
-      `internal/image/extract.go`, following research R-9 (#15)
+      `internal/image/extract.go`, including `xz -dc` decompression before
+      `archive/tar` and the traversal validation, following research R-9 (#15)
 - [ ] T041 [US2] Implement the `@base` snapshot and image registration in
       `internal/image/pull.go`, citing `data-model.md` `Image.dataset`,
       `Image.snapshot`, `Image.encoding_version`, `Image.checksum`,
@@ -177,9 +178,10 @@ nothing.
 - [ ] T042 [US2] Implement image persistence in `internal/state/images.go`,
       citing `data-model.md` `Image.identity` (#19)
 - [ ] T043 [US2] Implement the `<jail-id>.conf` renderer in
-      `internal/jail/config.go`, following research R-1 (#21)
-- [ ] T044 [US2] Implement jail start and list in `internal/jail/adapter.go`
-      (#21)
+      `internal/jail/config.go`, using `host.hostname` and a valid `exec.stop`
+      path, following research R-1 (#21)
+- [ ] T044 [US2] Implement jail start and list in `internal/jail/adapter.go`,
+      starting with `jail -f <file> -c` (#21)
 - [ ] T045 [US2] Implement the run service with name, address, port allocation,
       clone and start in `internal/lifecycle/run.go`, citing `data-model.md`
       `Jail.id`, `Jail.name`, `Jail.address`, `Jail.dataset`, `Jail.state`,
@@ -237,7 +239,8 @@ confirm `hp exec` propagates exit code 7.
 ### 🛑 Implementation for User Story 4
 
 - [ ] T057 [US4] Implement `stop` with `SIGTERM`, timeout and kill escalation in
-      `internal/lifecycle/stop.go` (#26)
+      `internal/lifecycle/stop.go`, removing the jail with `jail -r <name>`
+      (#26)
 - [ ] T058 [US4] Implement `rm` with `devfs`/`nullfs` unmount and bounded
       retries in `internal/lifecycle/remove.go`, citing the State Machine in
       `data-model.md` (#27)
