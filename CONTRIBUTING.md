@@ -67,9 +67,10 @@ documentation and process changes.
 ### 🚦 Definition of Ready
 
 Before implementation starts, a delivery ticket has a phase label, the matching
-phase milestone, the phase delivery epic and an item on the project board.
-Process and tooling tickets are grouped on the board by Phase but do not join
-the phase milestone or epic. The project's *Auto-add to project* workflow must
+phase milestone, the phase delivery epic, an item on the project board, an
+assignee and an In Progress status. Process and tooling tickets are grouped on
+the board by Phase but do not join the phase milestone or epic; they are still
+assigned before work starts. The project's *Auto-add to project* workflow must
 stay enabled so new issues reach the board; check it when the board looks
 incomplete.
 
