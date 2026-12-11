@@ -1,0 +1,10 @@
+Routing tables
+
+Internet:
+Destination        Gateway            Flags     Netif Expire
+default            192.168.1.1        UGS         em0
+127.0.0.1          link#2             UH          lo0
+192.168.1.0/24     link#1             U           em0
+10.0.0.0/24        link#3             U           lo1
+10.0.0.5           link#1             UHS         em0
+bad-destination    link#9             U           em9
