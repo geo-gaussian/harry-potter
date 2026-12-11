@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - name: Install spelling dependencies
         run: pnpm install --frozen-lockfile
       - name: Check spelling
@@ -37,6 +37,9 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-go@v6
@@ -50,12 +53,11 @@ jobs:
       - name: Run tests with the per-package coverage gate
         run: make coverage-gate
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v3
+        uses: codecov/codecov-action@v7
         with:
-          files: coverage.out
-          fail_ci_if_error: false
-        env:
-          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+          use_oidc: true
+          files: ./coverage.out
+          fail_ci_if_error: true
 
   e2e:
     name: E2E environment (freebsd/amd64)

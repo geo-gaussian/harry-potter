@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: 24
 
-      - uses: https://github.com/pnpm/action-setup@v4
+      - uses: https://github.com/pnpm/action-setup@v6
 
       - name: Install spelling dependencies
         run: pnpm install --frozen-lockfile
@@ -61,15 +61,6 @@ jobs:
 
       - name: Run tests with the per-package coverage gate
         run: make coverage-gate
-
-      - name: Upload coverage to Codecov
-        uses: https://codeberg.org/geo-gaussian/codecov-action@main
-        with:
-          files: coverage.out
-          fail_ci_if_error: false
-          use_pypi: true
-        env:
-          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   e2e:
     name: E2E environment (freebsd/amd64)

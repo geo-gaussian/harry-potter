@@ -48,12 +48,19 @@ test anchor through `scripts/test-env.sh`; the jail lifecycle suite is added by
 T087. Test privileged or destructive behaviour only in an isolated FreeBSD
 environment, and report any platform coverage not performed.
 
-Coverage is reported and uploaded. From Phase 1, CI runs `make coverage-gate`
-and fails when any package is below 100% statement coverage, including
-adapters; only `main.go`, generated code and the `osExecRunner` wrapper are
-excluded. The exclusion list lives in `scripts/coverage-gate.sh` and is
-reviewed with any change. Do not satisfy the gate with a single
-repository-wide percentage.
+From Phase 1, CI runs `make coverage-gate` and fails when any package is below
+100% statement coverage, including adapters; only `main.go`, generated code and
+the `osExecRunner` wrapper are excluded. The exclusion list lives in
+`scripts/coverage-gate.sh` and is reviewed with any change. Do not satisfy the
+gate with a single repository-wide percentage.
+
+The GitHub `test` job uploads `coverage.out` to Codecov with
+`codecov/codecov-action` over GitHub OIDC, so no repository token is stored; a
+failed upload fails the job. `codecov.yaml` mirrors the `main.go` exclusion and
+enforces 100% project and patch coverage, while the per-package script gate
+remains the stricter check. The Forgejo workflow runs the gate without
+uploading. To confirm an upload, check the job log and the commit on
+codecov.io.
 
 Adapter tests replay golden fixtures under `testdata/`, captured from a real
 FreeBSD host. To refresh them:

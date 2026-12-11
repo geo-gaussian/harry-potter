@@ -1,0 +1,19 @@
+# Codecov configuration for harry-potter.
+#
+# The binding coverage check is scripts/coverage-gate.sh, which enforces 100%
+# statement coverage per package. This file mirrors that contract for the
+# reports uploaded by the GitHub test job: main.go is the script's documented
+# exclusion, and project and patch coverage must stay at 100%.
+
+coverage:
+  status:
+    project:
+      default:
+        target: 100%
+        threshold: 0%
+    patch:
+      default:
+        target: 100%
+
+ignore:
+  - "main.go"
