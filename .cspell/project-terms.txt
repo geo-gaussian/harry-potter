@@ -31,6 +31,8 @@ rctl
 rmp
 sass
 schg
+SCHILY
+fflags
 speckit
 sysrc
 vmactions

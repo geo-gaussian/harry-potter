@@ -50,6 +50,18 @@ func (f *FakeRunner) RunAttached(_ context.Context, name string, args ...string)
 	return f.record(Call{Name: name, Args: args})
 }
 
+// Stream implements CommandRunner by writing the scripted stdout to stdout.
+func (f *FakeRunner) Stream(_ context.Context, stdout io.Writer, name string, args ...string) (Result, error) {
+	result, err := f.record(Call{Name: name, Args: args})
+	if len(result.Stdout) > 0 {
+		if _, writeErr := stdout.Write(result.Stdout); writeErr != nil && err == nil {
+			err = writeErr
+		}
+	}
+	result.Stdout = nil
+	return result, err
+}
+
 // Calls returns the calls recorded so far, in order.
 func (f *FakeRunner) Calls() []Call {
 	f.mu.Lock()

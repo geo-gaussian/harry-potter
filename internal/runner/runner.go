@@ -34,6 +34,12 @@ type CommandRunner interface {
 
 	// RunAttached executes with the process's standard streams.
 	RunAttached(ctx context.Context, name string, args ...string) (Result, error)
+
+	// Stream executes name with args, copying standard output to stdout and
+	// capturing standard error. A non-zero exit is reported in Result.ExitCode
+	// with a nil error; an error means the command could not be executed, was
+	// cancelled or could not write to stdout.
+	Stream(ctx context.Context, stdout io.Writer, name string, args ...string) (Result, error)
 }
 
 // osExecRunner is the only implementation that executes a host command. It is
@@ -50,35 +56,44 @@ func New() CommandRunner {
 
 // Run implements CommandRunner.
 func (r osExecRunner) Run(ctx context.Context, name string, args ...string) (Result, error) {
-	return r.execute(ctx, nil, false, name, args...)
+	return r.execute(ctx, nil, nil, false, name, args...)
 }
 
 // RunInput implements CommandRunner.
 func (r osExecRunner) RunInput(ctx context.Context, stdin io.Reader, name string, args ...string) (Result, error) {
-	return r.execute(ctx, stdin, false, name, args...)
+	return r.execute(ctx, stdin, nil, false, name, args...)
 }
 
 // RunAttached implements CommandRunner.
 func (r osExecRunner) RunAttached(ctx context.Context, name string, args ...string) (Result, error) {
-	return r.execute(ctx, nil, true, name, args...)
+	return r.execute(ctx, nil, nil, true, name, args...)
 }
 
-func (r osExecRunner) execute(ctx context.Context, stdin io.Reader, attached bool, name string, args ...string) (Result, error) {
+// Stream implements CommandRunner.
+func (r osExecRunner) Stream(ctx context.Context, stdout io.Writer, name string, args ...string) (Result, error) {
+	return r.execute(ctx, nil, stdout, false, name, args...)
+}
+
+func (r osExecRunner) execute(ctx context.Context, stdin io.Reader, stdout io.Writer, attached bool, name string, args ...string) (Result, error) {
 	cmd := exec.CommandContext(ctx, name, args...)
 
-	var stdout, stderr bytes.Buffer
+	var captured, stderr bytes.Buffer
 	if attached {
 		cmd.Stdin = os.Stdin
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
 	} else {
 		cmd.Stdin = stdin
-		cmd.Stdout = &stdout
+		if stdout != nil {
+			cmd.Stdout = stdout
+		} else {
+			cmd.Stdout = &captured
+		}
 		cmd.Stderr = &stderr
 	}
 
 	err := cmd.Run()
-	result := Result{Stdout: stdout.Bytes(), Stderr: stderr.Bytes()}
+	result := Result{Stdout: captured.Bytes(), Stderr: stderr.Bytes()}
 	if err == nil {
 		return result, nil
 	}
