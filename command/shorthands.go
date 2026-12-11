@@ -122,7 +122,7 @@ var runCommand = &cobra.Command{
 	Use:   "run [OPTIONS] IMAGE [COMMAND] [ARG...]",
 	Short: jailRunCommand.Short,
 	Args:  cobra.MinimumNArgs(1),
-	RunE:  notImplemented,
+	RunE:  runJail,
 }
 
 var startCommand = &cobra.Command{

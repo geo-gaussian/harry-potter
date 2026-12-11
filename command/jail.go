@@ -132,7 +132,7 @@ var jailRunCommand = &cobra.Command{
 	Use:   "run [OPTIONS] IMAGE [COMMAND] [ARG...]",
 	Short: "Create and run a new jail from an image",
 	Args:  cobra.MinimumNArgs(1),
-	RunE:  notImplemented,
+	RunE:  runJail,
 }
 
 var jailStartCommand = &cobra.Command{
@@ -215,6 +215,7 @@ func addJailRunFlags(target *cobra.Command) {
 	target.Flags().BoolP("quiet", "q", false, "Suppress the pull output")
 	target.Flags().Bool("read-only", false, "Mount the jail's root filesystem as read only")
 	target.Flags().String("restart", "no", "Restart policy (no, always, on-failure[:n], unless-stopped)")
+	target.Flags().String("runtime", "entry-point", "Runtime mode (ep, entry-point, rc, run-control, run-commands)")
 	target.Flags().Bool("rm", false, "Automatically remove the jail and its image when it exits")
 	target.Flags().String("stop-signal", "SIGTERM", "Signal to stop the jail")
 	target.Flags().Int("stop-timeout", 10, "Timeout (seconds) to stop a jail before killing it")
