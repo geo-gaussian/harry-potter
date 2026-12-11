@@ -10,6 +10,10 @@ testdata/
 ├── host/
 │   ├── 14.5-RELEASE-p5/      # version-probe output from the pinned release
 │   └── synthetic/            # crafted version-probe cases
+├── image/
+│   └── 14.5-RELEASE/
+│       ├── amd64/MANIFEST    # official release index and base.txz checksum
+│       └── arm64/MANIFEST
 ├── zfs/
 │   └── 14.5-RELEASE-p5/      # zfs -H -p create, list, snapshot, clone, destroy
 ├── jail/

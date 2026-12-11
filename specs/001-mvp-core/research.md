@@ -242,18 +242,27 @@ damaging the disposable guest.
 ### 🔐 R-10 — Mirror checksum layout
 
 **Decision**: resolve `freebsd:<release>` to the configured official mirror and
-the host architecture, fetch `base.txz` and its published checksum, and require
-the checksum before extraction. The checksum file is parsed for the `base.txz`
-line; a missing or ambiguous entry is an error.
+the host architecture at `<mirror>/<arch>/<machine>/<release>/`, with
+`amd64/amd64` and `arm64/aarch64`. Fetch `base.txz` and the release `MANIFEST`,
+parse the tab-separated `base.txz` line and take its second field as the SHA256;
+require the checksum before extraction. A missing, duplicate or malformed line
+is an error.
 
-**Rationale**: FR-012 makes a missing checksum fatal, so the fetcher must know
-the exact published file name rather than guessing.
+**Rationale**: the release directory publishes `MANIFEST`, not a
+`CHECKSUM.SHA256` file, and FR-012 makes a missing checksum fatal. Parsing the
+published index by name avoids guessing a separate checksum filename.
 
-**Alternatives considered**: trusting a digest embedded in the image tag —
-rejected because the tag does not carry one; skipping verification — forbidden.
+**Alternatives considered**: a `CHECKSUM.SHA256` file — rejected because the
+release directory does not publish one; trusting a digest embedded in the image
+tag — rejected because the tag does not carry one; skipping verification —
+forbidden.
 
-**Evidence to capture**: record the mirror URL and the checksum file name for
-14.5 on amd64 and arm64, and confirm the downloaded archive matches.
+**Evidence captured**: the official mirror serves `MANIFEST` for
+`.../amd64/amd64/14.5-RELEASE/` and `.../arm64/aarch64/14.5-RELEASE/`. The
+`base.txz` SHA256 is
+`d16b68fe0e9e136ce67ab1084042c848bbffecd1eb295f206bd1c6785deb45a4` on amd64 and
+`4b7a61ed4ddbd598b5048d5800898ba0d43dcba4cdb12ba58302e0202eaa26aa` on arm64. The
+captured files are under `testdata/image/14.5-RELEASE/` with provenance.
 
 ### 🧩 R-11 — `devfs` ruleset for jails
 
