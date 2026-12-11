@@ -132,3 +132,31 @@ func TestNormalizeRelease(t *testing.T) {
 		}
 	}
 }
+
+func TestReleaseName(t *testing.T) {
+	digest := strings.Repeat("a", 64)
+	cases := map[string]string{
+		"freebsd:14.5":                             "14.5-RELEASE",
+		"freebsd:14.5-release":                     "14.5-RELEASE",
+		"freebsd:14.5-RELEASE":                     "14.5-RELEASE",
+		"freebsd:14.5-RELEASE-p5":                  "14.5-RELEASE-p5",
+		"freebsd:14.5-release-p5":                  "14.5-RELEASE-p5",
+		"freebsd:14.5-RELEASE-p5@sha256:" + digest: "14.5-RELEASE-p5",
+	}
+	for ref, want := range cases {
+		got, err := ReleaseName(ref)
+		if err != nil {
+			t.Errorf("ReleaseName(%q) error: %v", ref, err)
+			continue
+		}
+		if got != want {
+			t.Errorf("ReleaseName(%q) = %q, want %q", ref, got, want)
+		}
+	}
+
+	for _, ref := range []string{"freebsd", "freebsd:latest", "freebsd:14.5-STABLE", "freebsd:14.5.1"} {
+		if _, err := ReleaseName(ref); !errors.Is(err, ErrUnsupportedRelease) && !errors.Is(err, ErrInvalidIdentity) {
+			t.Errorf("ReleaseName(%q) error = %v, want an unsupported or invalid identity error", ref, err)
+		}
+	}
+}

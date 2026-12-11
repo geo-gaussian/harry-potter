@@ -14,11 +14,19 @@ import (
 // ErrInvalidIdentity reports an image reference that cannot be canonicalised.
 var ErrInvalidIdentity = errors.New("invalid image identity")
 
+// ErrUnsupportedRelease reports a release outside the pinned Phase 1 branch.
+var ErrUnsupportedRelease = errors.New("unsupported FreeBSD release")
+
+const (
+	// SupportedRelease is the only release branch pull accepts in Phase 1.
+	SupportedRelease = "14.5-RELEASE"
+)
+
 var (
 	repositoryPattern = regexp.MustCompile(`^[a-z0-9]+([._-][a-z0-9]+)*(/[a-z0-9]+([._-][a-z0-9]+)*)*$`)
 	tagPattern        = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$`)
 	digestPattern     = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
-	releasePattern    = regexp.MustCompile(`^([0-9]+\.[0-9]+)(?:-release)?(?:-p[0-9]+)?$`)
+	releasePattern    = regexp.MustCompile(`^([0-9]+\.[0-9]+)(?:-release)?(-p[0-9]+)?$`)
 )
 
 // Parse turns a user reference into a canonical jail.ImageRef.
@@ -84,4 +92,24 @@ func normalizeRelease(tag string) string {
 		return tag
 	}
 	return match[1] + "-RELEASE"
+}
+
+// ReleaseName returns the release recorded on an image record. The dataset tag
+// is canonicalised to x.y-RELEASE, while any patch suffix is preserved, so
+// freebsd:14.5-RELEASE-p5 records 14.5-RELEASE-p5.
+func ReleaseName(ref string) (string, error) {
+	base := ref
+	if at := strings.Index(base, "@"); at >= 0 {
+		base = base[:at]
+	}
+	colon := strings.LastIndex(base, ":")
+	if colon < 0 {
+		return "", fmt.Errorf("%w: %q has no tag", ErrInvalidIdentity, ref)
+	}
+
+	match := releasePattern.FindStringSubmatch(strings.ToLower(base[colon+1:]))
+	if match == nil {
+		return "", fmt.Errorf("%w: %q", ErrUnsupportedRelease, ref)
+	}
+	return match[1] + "-RELEASE" + match[2], nil
 }
