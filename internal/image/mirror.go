@@ -21,6 +21,15 @@ var releasePathPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 // ArchiveURL returns the base.txz URL for a release and architecture on the
 // configured mirror. The mirror must be HTTPS.
 func ArchiveURL(base, release, arch string) (string, error) {
+	return releaseURL(base, release, arch, "base.txz")
+}
+
+// ManifestURL returns the release MANIFEST URL, the published checksum source.
+func ManifestURL(base, release, arch string) (string, error) {
+	return releaseURL(base, release, arch, "MANIFEST")
+}
+
+func releaseURL(base, release, arch, file string) (string, error) {
 	parsed, err := url.Parse(base)
 	if err != nil || parsed.Scheme != "https" || parsed.Host == "" {
 		return "", fmt.Errorf("%w: %q is not an HTTPS URL", ErrInvalidMirror, base)
@@ -34,7 +43,7 @@ func ArchiveURL(base, release, arch string) (string, error) {
 		return "", fmt.Errorf("%w: %q", ErrUnsupportedArchitecture, arch)
 	}
 
-	return strings.TrimRight(base, "/") + "/" + arch + "/" + machine + "/" + release + "/base.txz", nil
+	return strings.TrimRight(base, "/") + "/" + arch + "/" + machine + "/" + release + "/" + file, nil
 }
 
 func machineFor(arch string) (string, bool) {
