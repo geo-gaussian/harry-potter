@@ -18,6 +18,6 @@ adapter tests
 | `pf-failure.txt` | `pfctl -sA` failing for an unrelated reason |
 | `netstat-routes.txt` | `netstat -rn -f inet -n` with a default, loopback, LAN and block route |
 
-The pinned-release set for `pfctl -sA` is produced by
-`scripts/capture-fixtures.sh` and replaces the synthetic anchor files on the
-next reviewed fixture refresh.
+The pinned-release set under `testdata/network/14.5-RELEASE/` records the
+normal host through `scripts/capture-fixtures.sh`; these synthetic files cover
+the missing and disabled cases a healthy host cannot produce.

@@ -3,6 +3,8 @@ package network
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -13,6 +15,18 @@ func TestNewPFReturnsAnAnchorVerifier(t *testing.T) {
 	var verifier AnchorVerifier = NewPF(runner.NewFake())
 	if verifier == nil {
 		t.Fatal("NewPF returned nil")
+	}
+}
+
+func TestVerifyAnchorFromTheCapturedFixture(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "testdata", "network", "14.5-RELEASE", "pfctl-sa.txt"))
+	if err != nil {
+		t.Fatalf("read captured fixture: %v", err)
+	}
+	fake := runner.NewFake(runner.Response{Stdout: data})
+
+	if err := NewPF(fake).VerifyAnchor(context.Background(), "harry-potter"); err != nil {
+		t.Fatalf("VerifyAnchor error: %v", err)
 	}
 }
 

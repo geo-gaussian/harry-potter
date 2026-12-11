@@ -11,7 +11,7 @@ import (
 	"github.com/geo-gaussian/harry-potter/internal/runner"
 )
 
-func loadSyntheticCase(t *testing.T, name string) []runner.Response {
+func loadHostCase(t *testing.T, relative string) []runner.Response {
 	t.Helper()
 
 	files := []string{
@@ -24,7 +24,7 @@ func loadSyntheticCase(t *testing.T, name string) []runner.Response {
 	}
 	responses := make([]runner.Response, 0, len(files))
 	for _, file := range files {
-		path := filepath.Join("..", "..", "testdata", "host", "synthetic", name, file)
+		path := filepath.Join("..", "..", "testdata", "host", relative, file)
 		data, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatalf("read fixture %s: %v", path, err)
@@ -32,6 +32,34 @@ func loadSyntheticCase(t *testing.T, name string) []runner.Response {
 		responses = append(responses, runner.Response{Stdout: data})
 	}
 	return responses
+}
+
+func loadSyntheticCase(t *testing.T, name string) []runner.Response {
+	t.Helper()
+	return loadHostCase(t, filepath.Join("synthetic", name))
+}
+
+func TestCapturedHostFixtures(t *testing.T) {
+	fake := runner.NewFake(loadHostCase(t, "14.5-RELEASE")...)
+
+	version, err := NewProber(fake).Probe(context.Background())
+	if err != nil {
+		t.Fatalf("Probe error: %v", err)
+	}
+	if version.InstalledKernel != "14.5-RELEASE" {
+		t.Errorf("InstalledKernel = %q", version.InstalledKernel)
+	}
+	if version.Machine != "amd64" {
+		t.Errorf("Machine = %q", version.Machine)
+	}
+
+	assessment, err := Assess(version)
+	if err != nil {
+		t.Fatalf("Assess error: %v", err)
+	}
+	if warnings := append(version.Warnings, assessment.Warnings...); len(warnings) != 0 {
+		t.Errorf("warnings = %v, want none", warnings)
+	}
 }
 
 func TestSyntheticHostCases(t *testing.T) {

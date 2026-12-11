@@ -17,6 +17,7 @@ FreeBSD base system
 | `permission.txt` | `zfs list` without permission |
 | `unexpected.txt` | an error outside the classification table |
 
-These fixtures are synthetic. They are replaced with captured output from the
-pinned release when the adapter is exercised on a real host; the pinned-release
-set is produced by `scripts/capture-fixtures.sh`.
+These fixtures are synthetic. The pinned-release set under
+`testdata/zfs/14.5-RELEASE/` records the real `dataset does not exist` message
+through `scripts/capture-fixtures.sh`; the other classes remain crafted until a
+capture proves them.

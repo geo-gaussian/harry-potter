@@ -44,6 +44,17 @@ func TestClassifyFromFixtures(t *testing.T) {
 	}
 }
 
+func TestClassifyFromTheCapturedFixture(t *testing.T) {
+	path := filepath.Join("..", "..", "testdata", "zfs", "14.5-RELEASE", "zfs-error-not-found.txt")
+	stderr, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read captured fixture: %v", err)
+	}
+	if classified := classify(stderr); !errors.Is(classified, ErrNotFound) {
+		t.Fatalf("classify error = %v, want ErrNotFound", classified)
+	}
+}
+
 func TestClassifyEmptyStderr(t *testing.T) {
 	err := classify(nil)
 	if err == nil || !strings.Contains(err.Error(), "zfs command failed") {
