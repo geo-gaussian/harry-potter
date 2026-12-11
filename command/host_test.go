@@ -1,0 +1,165 @@
+package command
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/geo-gaussian/harry-potter/internal/host"
+	"github.com/spf13/viper"
+)
+
+type stubSetupService struct {
+	report  host.Report
+	err     error
+	options host.SetupOptions
+}
+
+func (s *stubSetupService) Setup(_ context.Context, options host.SetupOptions) (host.Report, error) {
+	s.options = options
+	return s.report, s.err
+}
+
+func resetHostSetup(t *testing.T) {
+	t.Helper()
+
+	oldFactory := hostSetupFactory
+	t.Cleanup(func() {
+		hostSetupFactory = oldFactory
+		_ = hostSetupCommand.Flags().Set("dry-run", "false")
+		_ = hostSetupCommand.Flags().Set("force", "false")
+		hostSetupCommand.SetOut(nil)
+	})
+}
+
+func TestHostSetupIsRegistered(t *testing.T) {
+	if !hasSubcommand(rootCommand, "host-setup") {
+		t.Fatal("host-setup is not registered on the root command")
+	}
+	for _, flag := range []string{"dry-run", "force"} {
+		if !hasFlag(hostSetupCommand, flag) {
+			t.Errorf("--%s is not registered on host-setup", flag)
+		}
+	}
+}
+
+func TestHostSetupPrintsTheReport(t *testing.T) {
+	resetHostSetup(t)
+	service := &stubSetupService{report: host.Report{
+		Checks:   []string{"host: FreeBSD 14.5-RELEASE-p5 on amd64"},
+		Warnings: []string{"installed kernel is newer"},
+		Changes:  []string{"create dataset zroot/azkaban"},
+	}}
+	hostSetupFactory = func() (host.SetupService, host.SetupOptions, error) {
+		return service, host.SetupOptions{}, nil
+	}
+
+	buffer := &bytes.Buffer{}
+	hostSetupCommand.SetOut(buffer)
+	if err := hostSetupCommand.Flags().Set("force", "true"); err != nil {
+		t.Fatalf("set force: %v", err)
+	}
+
+	if err := runHostSetup(hostSetupCommand, nil); err != nil {
+		t.Fatalf("runHostSetup error: %v", err)
+	}
+
+	want := "check: host: FreeBSD 14.5-RELEASE-p5 on amd64\n" +
+		"warning: installed kernel is newer\n" +
+		"change: create dataset zroot/azkaban\n"
+	if buffer.String() != want {
+		t.Errorf("output =\n%s\nwant\n%s", buffer.String(), want)
+	}
+	if !service.options.Force {
+		t.Error("--force was not passed to the service")
+	}
+	if service.options.DryRun {
+		t.Error("dry-run was set without the flag")
+	}
+}
+
+func TestHostSetupDryRunWording(t *testing.T) {
+	resetHostSetup(t)
+	service := &stubSetupService{report: host.Report{Changes: []string{"create interface lo1"}}}
+	hostSetupFactory = func() (host.SetupService, host.SetupOptions, error) {
+		return service, host.SetupOptions{}, nil
+	}
+
+	buffer := &bytes.Buffer{}
+	hostSetupCommand.SetOut(buffer)
+	if err := hostSetupCommand.Flags().Set("dry-run", "true"); err != nil {
+		t.Fatalf("set dry-run: %v", err)
+	}
+
+	if err := runHostSetup(hostSetupCommand, nil); err != nil {
+		t.Fatalf("runHostSetup error: %v", err)
+	}
+	if !strings.Contains(buffer.String(), "would change: create interface lo1\n") {
+		t.Errorf("output = %q, want the dry-run wording", buffer.String())
+	}
+	if !service.options.DryRun {
+		t.Error("dry-run was not passed to the service")
+	}
+}
+
+func TestHostSetupReportsFactoryAndServiceErrors(t *testing.T) {
+	resetHostSetup(t)
+
+	hostSetupFactory = func() (host.SetupService, host.SetupOptions, error) {
+		return nil, host.SetupOptions{}, errors.New("factory failed")
+	}
+	if err := runHostSetup(hostSetupCommand, nil); err == nil {
+		t.Fatal("runHostSetup returned no error for a factory failure")
+	}
+
+	hostSetupFactory = func() (host.SetupService, host.SetupOptions, error) {
+		return &stubSetupService{err: errors.New("setup failed")}, host.SetupOptions{}, nil
+	}
+	if err := runHostSetup(hostSetupCommand, nil); err == nil {
+		t.Fatal("runHostSetup returned no error for a service failure")
+	}
+}
+
+func TestHostSetupFactoryUsesTheConfiguration(t *testing.T) {
+	viper.Reset()
+	t.Cleanup(viper.Reset)
+
+	service, options, err := hostSetupFactory()
+	if err != nil {
+		t.Fatalf("hostSetupFactory error: %v", err)
+	}
+	if service == nil {
+		t.Fatal("hostSetupFactory returned no service")
+	}
+	if options.DatasetRoot != "zroot/azkaban" {
+		t.Errorf("DatasetRoot = %q", options.DatasetRoot)
+	}
+	if options.Loopback != "lo1" || options.Subnet != "10.0.0.0/24" {
+		t.Errorf("loopback = %q %q", options.Loopback, options.Subnet)
+	}
+	if options.Anchor != DefaultPFAnchor {
+		t.Errorf("Anchor = %q", options.Anchor)
+	}
+	if options.DevfsRulesPath != host.DevfsRulesPath {
+		t.Errorf("DevfsRulesPath = %q", options.DevfsRulesPath)
+	}
+}
+
+func TestRunningAsRootMatchesTheEffectiveUser(t *testing.T) {
+	if got, want := runningAsRoot(), os.Geteuid() == 0; got != want {
+		t.Errorf("runningAsRoot() = %v, want %v", got, want)
+	}
+}
+
+func TestHostSetupFactoryReportsAnInvalidConfiguration(t *testing.T) {
+	viper.Reset()
+	t.Cleanup(viper.Reset)
+	viper.Set("zfs.enabled", "not-a-boolean")
+
+	if _, _, err := hostSetupFactory(); err == nil {
+		t.Fatal("hostSetupFactory returned no error")
+	}
+}
