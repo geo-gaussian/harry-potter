@@ -13,6 +13,7 @@ testdata/
 ├── image/
 │   └── 14.5-RELEASE/
 │       ├── amd64/MANIFEST    # official release index and base.txz checksum
+│       ├── amd64/base-subset.tar  # real entries replayed by the extractor
 │       └── arm64/MANIFEST
 ├── zfs/
 │   └── 14.5-RELEASE-p5/      # zfs -H -p create, list, snapshot, clone, destroy
