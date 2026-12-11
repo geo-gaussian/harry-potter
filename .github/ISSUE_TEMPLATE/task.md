@@ -10,6 +10,11 @@ assignees: ''
 
 <!-- Explain the task, name the phase, and link the parent issue or specification. -->
 
+## 🧭 Tracking
+
+- Phase milestone:
+- Delivery epic:
+
 ## ✅ Definition of done
 
 - [ ]

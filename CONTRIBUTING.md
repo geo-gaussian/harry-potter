@@ -29,6 +29,67 @@ design. Coding agents should also follow [AGENTS.md](./AGENTS.md).
   their sections and checklist items instead of replacing them with a
   free-form body.
 
+### 📏 Pull Request Size
+
+Keep each pull request to one ticket's work and within roughly 20 changed files
+and 800 added lines, excluding captured fixtures under `testdata/`. Split a
+story by task when it needs more, and treat a fixture capture or refresh as its
+own pull request, as [testdata/README.md](./testdata/README.md) requires. State
+the size in the description and explain why a larger change cannot be split.
+The guide is a review aid, not a CI gate; commits within a pull request should
+still map to tickets so a reviewer can read them one at a time.
+
+### 🔁 Carrying Over Unfinished Scope
+
+A closed ticket is not reopened to carry leftover work, and an unfinished item
+is never ticked to make the ticket look complete. When a ticket closes with
+scope still outstanding:
+
+1. create a follow-up ticket, or cite the existing ticket that already tracks
+   the work; never duplicate a ticket that already covers it;
+2. in the follow-up, cite the original and use a `> [!NOTE]` block to explain
+   why the scope moved;
+3. in the original, strike through the unticked item, keep it unticked, and add
+   a `> [!NOTE]` block naming the follow-up;
+4. comment on the original with a link to the follow-up.
+
+The note blocks make the gap explicit to a reader who never opens the comment
+thread.
+
+### 🎫 No Ticket, No Work
+
+Start every change from a ticket. If none exists, create one with the task
+template and its definition of done before branching, and cite it in the branch,
+commit subject and pull request. Scope discovered during delivery gets its own
+ticket before it merges. This is binding in the constitution, including for
+documentation and process changes.
+
+### 🚦 Definition of Ready
+
+Before implementation starts, a delivery ticket has a phase label, the matching
+phase milestone, the phase delivery epic and an item on the project board.
+Process and tooling tickets are grouped on the board by Phase but do not join
+the phase milestone or epic. The project's *Auto-add to project* workflow must
+stay enabled so new issues reach the board; check it when the board looks
+incomplete.
+
+Link a pull request with a closing keyword such as `Closes #12` only when the
+merge completes the ticket's whole definition of done. A partially complete
+ticket follows the leftover-scope procedure instead, so a merged pull request
+never leaves an open ticket that is already finished.
+
+### 🗂️ Phase Epics and Delivery Progress
+
+Each phase has one open epic whose sub-issues mirror the phase milestone. The
+epic's progress bar is the phase rollup. A completed specification or plan
+ticket is a child of the epic, never the parent of implementation work. When a
+ticket joins a phase, add it to both the milestone and the epic so the two
+counts stay equal. Detach a planning ticket's children before adding it to the
+epic: a parent issue cannot also be a sub-issue.
+
+The project board's Phase field and the milestone remain the grouping; the epic
+is the issue-level rollup.
+
 ### 📬 Pull Request Lifecycle
 
 Every pull request starts as a draft and stays there until its documentation

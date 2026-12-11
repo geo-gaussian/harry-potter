@@ -76,6 +76,19 @@ expansions and fail explicitly. Managed Spec Kit scripts are exempt.
 while an inline script is copied between configuration files, drifts and cannot
 be reused.
 
+### 🎫 VII. No Ticket, No Work
+
+Every change MUST be traceable to a GitHub issue before work starts. The issue
+records the problem, its definition of done and the phase it belongs to; the
+branch, commit subject and pull request MUST cite it. Work discovered during
+delivery MUST be captured in an issue before it merges. A change without a ticket MUST
+NOT be merged, including documentation and process changes. A spike MUST have a
+timeboxed issue and preserve its evidence under the spike rules.
+
+*Rationale*: an issue is what makes review, tracking and the phase rollup
+possible; work without one is invisible until it lands, and cannot be reviewed,
+scheduled or audited.
+
 ## ⚙️ Technology and Platform Constraints
 
 The deliverable is a single Go binary (Go 1.27 or later) that runs on a base
@@ -95,14 +108,23 @@ template with its sections and checklists intact. Project-authored prose is
 British English, and every heading at levels 1 to 3 begins with a relevant
 emoji; headings and filenames a managed tool requires verbatim are preserved.
 `make check-spelling`, `check-fmt`, `check-yaml-ext`, `vet`, `test` and
-`coverage` are the applicable gates, and `gofmt` formatting is mandatory.
-Golden-fixture refreshes
-MUST land together with the updated version stamp in the same reviewed change.
-Errors MUST surface explicitly, and documentation MUST be updated whenever
-verified behaviour changes. Spike and investigation work MUST be preserved as
-an annotated `spike/` tag, protected against updates and deletion, and published
-as a release carrying its output; a scratch branch is deleted only after that
-evidence is recorded.
+`coverage` are the applicable gates, and `gofmt` formatting is mandatory. Work
+MUST be delivered in pull requests a reviewer can hold in one sitting: one
+ticket's work, split by task when it exceeds the size guide in
+`CONTRIBUTING.md`, with the size stated in the description. Golden-fixture
+captures and refreshes MUST carry their provenance and updated version stamp,
+MUST be their own reviewed change, and MUST NOT be bundled with behaviour.
+Commits within a pull request SHOULD map to tickets so each can be read in
+order. Unfinished scope MUST NOT be ticked to make a ticket appear complete,
+and a closed ticket MUST NOT be reopened to carry leftover work. When a ticket
+closes with an unfinished item, the item stays unticked and is struck through, a
+`[!NOTE]` block records why, and a comment names the follow-up ticket; the
+follow-up cites the original. A follow-up that already exists is cited instead
+of being duplicated. Errors MUST surface explicitly, and documentation MUST be
+updated whenever verified behaviour changes. Spike and investigation work MUST
+be preserved as an annotated `spike/` tag, protected against updates and
+deletion, and published as a release carrying its output; a scratch branch is
+deleted only after that evidence is recorded.
 
 Agents MUST open pull requests as drafts and MUST NOT mark one ready for review
 until they have audited the documentation for relevance, currency and
@@ -137,4 +159,4 @@ MUST state its compliance with these principles and justify any deviation;
 unresolved violations block merge. This constitution takes effect for the version
 whose ratification date is recorded below.
 
-**Version**: 1.3.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-10
+**Version**: 1.4.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-11
