@@ -21,6 +21,7 @@ usage: scripts/audit-tickets.sh
 
 Checks:
   - every issue is on the project board;
+  - in-progress items have an assignee;
   - phase-labelled delivery tickets sit in their phase milestone;
   - each type/epic matches its milestone membership;
   - closed tickets have no unresolved unchecked items;
@@ -76,17 +77,26 @@ gh api "repos/$repo/issues?state=all&per_page=100" --paginate \
 
 if ! gh project item-list "$project_number" --owner "$project_owner" \
 	--format json --limit 200 \
-	--jq '.items[] | select(.content.type == "Issue") | .content.number' 2>/dev/null |
-	sort >"$tmp/board"; then
+	--jq '.items[] | select(.content.type == "Issue")
+		| [.content.number, (.status // ""), ((.assignees // []) | join(","))]
+		| @tsv' >"$tmp/items" 2>/dev/null; then
 	echo "audit-tickets: cannot read the project; gh needs project scope" >&2
 	exit 2
 fi
+cut -f1 "$tmp/items" | sort >"$tmp/board"
 
 while IFS= read -r number; do
 	[ -n "$number" ] && finding "#$number is not on the project board ($(link "$number"))"
 done <<EOF
 $(comm -23 "$tmp/issues" "$tmp/board")
 EOF
+
+while IFS="$(printf '\t')" read -r number item_status assignees; do
+	[ -n "$number" ] || continue
+	if [ "$item_status" = "In Progress" ] && [ -z "$assignees" ]; then
+		finding "#$number is In Progress but has no assignee"
+	fi
+done <"$tmp/items"
 
 # Phase-labelled delivery tickets must sit in their phase milestone.
 gh api "repos/$repo/milestones?state=all&per_page=100" \
