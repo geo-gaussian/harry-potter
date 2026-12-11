@@ -102,11 +102,16 @@ ticket's work, split by task when it exceeds the size guide in
 captures and refreshes MUST carry their provenance and updated version stamp,
 MUST be their own reviewed change, and MUST NOT be bundled with behaviour.
 Commits within a pull request SHOULD map to tickets so each can be read in
-order. Errors MUST surface explicitly, and documentation MUST be updated
-whenever verified behaviour changes. Spike and investigation work MUST be
-preserved as an annotated `spike/` tag, protected against updates and deletion,
-and published as a release carrying its output; a scratch branch is deleted
-only after that evidence is recorded.
+order. Unfinished scope MUST NOT be ticked to make a ticket appear complete,
+and a closed ticket MUST NOT be reopened to carry leftover work. When a ticket
+closes with an unfinished item, the item stays unticked and is struck through, a
+`[!NOTE]` block records why, and a comment names the follow-up ticket; the
+follow-up cites the original. A follow-up that already exists is cited instead
+of being duplicated. Errors MUST surface explicitly, and documentation MUST be
+updated whenever verified behaviour changes. Spike and investigation work MUST
+be preserved as an annotated `spike/` tag, protected against updates and
+deletion, and published as a release carrying its output; a scratch branch is
+deleted only after that evidence is recorded.
 
 Agents MUST open pull requests as drafts and MUST NOT mark one ready for review
 until they have audited the documentation for relevance, currency and

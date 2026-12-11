@@ -9,6 +9,8 @@ relevant changes.
 - Inspect existing code and preserve unrelated work. Keep changes focused.
 - Keep each pull request to one ticket's work and state its size; split larger
   work by task and keep fixture captures separate.
+- Hand leftover scope to a follow-up ticket; never tick an unfinished item or
+  reopen a closed ticket. Strike the item and link the follow-up.
 - Check the current phase in [BRD.md](./BRD.md) and implement only that phase's
   scope. Do not pull later-phase behaviour forward without a reviewed
   specification.

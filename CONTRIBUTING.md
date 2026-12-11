@@ -39,6 +39,23 @@ the size in the description and explain why a larger change cannot be split.
 The guide is a review aid, not a CI gate; commits within a pull request should
 still map to tickets so a reviewer can read them one at a time.
 
+### 🔁 Carrying Over Unfinished Scope
+
+A closed ticket is not reopened to carry leftover work, and an unfinished item
+is never ticked to make the ticket look complete. When a ticket closes with
+scope still outstanding:
+
+1. create a follow-up ticket, or cite the existing ticket that already tracks
+   the work; never duplicate a ticket that already covers it;
+2. in the follow-up, cite the original and use a `> [!NOTE]` block to explain
+   why the scope moved;
+3. in the original, strike through the unticked item, keep it unticked, and add
+   a `> [!NOTE]` block naming the follow-up;
+4. comment on the original with a link to the follow-up.
+
+The note blocks make the gap explicit to a reader who never opens the comment
+thread.
+
 ### 📬 Pull Request Lifecycle
 
 Every pull request starts as a draft and stays there until its documentation
