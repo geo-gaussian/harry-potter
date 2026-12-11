@@ -27,6 +27,7 @@ running its workflow, but is not required for the checks.
 | `make test` | Run Go tests with the race detector. |
 | `make coverage` | Run race-enabled tests and write `coverage.out`. |
 | `make coverage-gate` | Run the tests and fail when any included package is below 100% statement coverage. |
+| `make audit-tickets` | Audit issue and board hygiene; needs `gh` authentication and is not a CI gate. |
 | `make build` | Build the binary for the current host. |
 | `make lint` | Run `golangci-lint`; requires it to be installed separately. |
 
@@ -62,6 +63,13 @@ gate remains the binding check. Those statuses can be made required checks in
 branch protection once Codecov should block merges. The Forgejo workflow runs
 the gate without uploading. To confirm an upload, check the job log and the
 commit on codecov.io.
+
+Run `make audit-tickets` before a phase review or release. It is read-only,
+uses your authenticated `gh`, and checks board membership, milestone
+membership, epic parity, closed-ticket checkbox hygiene and pull requests
+created since 2026-12-11 that do not link an issue. Set `HP_AUDIT_SINCE` to move
+that cutoff. Projects v2 is not readable with the default CI token, so the audit
+is a maintainer tool rather than a CI gate.
 
 Adapter tests replay golden fixtures under `testdata/`, captured from a real
 FreeBSD host. `scripts/capture-fixtures.sh` records a set into
