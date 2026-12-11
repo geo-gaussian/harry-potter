@@ -56,6 +56,14 @@ scope still outstanding:
 The note blocks make the gap explicit to a reader who never opens the comment
 thread.
 
+### 🎫 No Ticket, No Work
+
+Start every change from a ticket. If none exists, create one with the task
+template and its definition of done before branching, and cite it in the branch,
+commit subject and pull request. Scope discovered during delivery gets its own
+ticket before it merges. This is binding in the constitution, including for
+documentation and process changes.
+
 ### 🚦 Definition of Ready
 
 Before implementation starts, a delivery ticket has a phase label, the matching

@@ -9,6 +9,8 @@ relevant changes.
 - Inspect existing code and preserve unrelated work. Keep changes focused.
 - Keep each pull request to one ticket's work and state its size; split larger
   work by task and keep fixture captures separate.
+- Work only from a ticket. Create or cite the issue before branching, including
+  for documentation and process changes; capture mid-flight scope first.
 - Hand leftover scope to a follow-up ticket; never tick an unfinished item or
   reopen a closed ticket. Strike the item and link the follow-up.
 - Track each phase with one open epic whose sub-issues mirror the milestone; a

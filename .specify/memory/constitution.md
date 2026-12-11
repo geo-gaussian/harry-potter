@@ -76,6 +76,19 @@ expansions and fail explicitly. Managed Spec Kit scripts are exempt.
 while an inline script is copied between configuration files, drifts and cannot
 be reused.
 
+### 🎫 VII. No Ticket, No Work
+
+Every change MUST be traceable to a GitHub issue before work starts. The issue
+records the problem, its definition of done and the phase it belongs to; the
+branch, commit subject and pull request MUST cite it. Work discovered during
+delivery MUST be captured in an issue before it merges. A change without a ticket MUST
+NOT be merged, including documentation and process changes. A spike MUST have a
+timeboxed issue and preserve its evidence under the spike rules.
+
+*Rationale*: an issue is what makes review, tracking and the phase rollup
+possible; work without one is invisible until it lands, and cannot be reviewed,
+scheduled or audited.
+
 ## ⚙️ Technology and Platform Constraints
 
 The deliverable is a single Go binary (Go 1.27 or later) that runs on a base
