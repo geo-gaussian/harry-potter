@@ -212,7 +212,7 @@ var pullCommand = &cobra.Command{
 	Use:   "pull [OPTIONS] NAME[:TAG|@DIGEST]",
 	Short: imagePullCommand.Short,
 	Args:  cobra.ExactArgs(1),
-	RunE:  notImplemented,
+	RunE:  runPull,
 }
 
 var pushCommand = &cobra.Command{
