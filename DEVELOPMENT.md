@@ -57,10 +57,11 @@ gate with a single repository-wide percentage.
 The GitHub `test` job uploads `coverage.out` to Codecov with
 `codecov/codecov-action` over GitHub OIDC, so no repository token is stored; a
 failed upload fails the job. `codecov.yaml` mirrors the `main.go` exclusion and
-enforces 100% project and patch coverage, while the per-package script gate
-remains the stricter check. The Forgejo workflow runs the gate without
-uploading. To confirm an upload, check the job log and the commit on
-codecov.io.
+posts project and patch statuses against 100%, while the per-package script
+gate remains the binding check. Those statuses can be made required checks in
+branch protection once Codecov should block merges. The Forgejo workflow runs
+the gate without uploading. To confirm an upload, check the job log and the
+commit on codecov.io.
 
 Adapter tests replay golden fixtures under `testdata/`, captured from a real
 FreeBSD host. `scripts/capture-fixtures.sh` records a set into
