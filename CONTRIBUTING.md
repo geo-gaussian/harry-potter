@@ -56,6 +56,18 @@ scope still outstanding:
 The note blocks make the gap explicit to a reader who never opens the comment
 thread.
 
+### 🗂️ Phase Epics and Delivery Progress
+
+Each phase has one open epic whose sub-issues mirror the phase milestone. The
+epic's progress bar is the phase rollup. A completed specification or plan
+ticket is a child of the epic, never the parent of implementation work. When a
+ticket joins a phase, add it to both the milestone and the epic so the two
+counts stay equal. Detach a planning ticket's children before adding it to the
+epic: a parent issue cannot also be a sub-issue.
+
+The project board's Phase field and the milestone remain the grouping; the epic
+is the issue-level rollup.
+
 ### 📬 Pull Request Lifecycle
 
 Every pull request starts as a draft and stays there until its documentation

@@ -11,6 +11,8 @@ relevant changes.
   work by task and keep fixture captures separate.
 - Hand leftover scope to a follow-up ticket; never tick an unfinished item or
   reopen a closed ticket. Strike the item and link the follow-up.
+- Track each phase with one open epic whose sub-issues mirror the milestone; a
+  completed planning ticket is a child, never the parent.
 - Check the current phase in [BRD.md](./BRD.md) and implement only that phase's
   scope. Do not pull later-phase behaviour forward without a reviewed
   specification.
