@@ -20,6 +20,7 @@ kldload
 Linuxulator
 libxo
 mdconfig
+msgbuf
 myapp
 netif
 nullfs
@@ -35,6 +36,8 @@ SCHILY
 fflags
 speckit
 sysrc
+sysvipc
+tmpfs
 vmactions
 VNET
 vnode
