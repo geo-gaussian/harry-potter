@@ -166,8 +166,9 @@ nothing.
       `Image.repository`, `Image.tag` and `Image.digest` (#17)
 - [ ] T038 [P] [US2] Implement mirror resolution and download with retry and
       resume in `internal/image/download.go` (#13)
-- [ ] T039 [P] [US2] Implement checksum retrieval and verification in
-      `internal/image/checksum.go` (#14)
+- [ ] T039 [P] [US2] Implement checksum retrieval from the release `MANIFEST`
+      and SHA256 verification in `internal/image/checksum.go`, citing research
+      R-10 (#14)
 - [ ] T040 [P] [US2] Implement safe `base.txz` extraction in
       `internal/image/extract.go`, including `xz -dc` decompression before
       `archive/tar` and the traversal validation, following research R-9 (#15)
