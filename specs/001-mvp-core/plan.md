@@ -38,8 +38,9 @@ There is no interpreted runtime on the target host.
 
 **Primary Dependencies**: the Go standard library, `spf13/cobra` 1.8.1 and
 `spf13/viper` 1.19.0, all already present. Phase 1 adds no new module
-dependency: `syscall.Flock`, `archive/tar`, `crypto/sha256` and
-`encoding/json` cover locking, extraction, checksums and state. `pf` rules are
+dependency: `syscall.Flock`, `archive/tar` over the base-system `xz -dc`,
+`crypto/sha256` and `encoding/json` cover locking, extraction, checksums and
+state. `pf` rules are
 rendered by this project, not by a library.
 
 **Storage**: OpenZFS datasets under `zfs.dataset` (default `zroot/azkaban`) for
@@ -209,7 +210,7 @@ Phase 2 work (#45 to #48, #57) is explicitly excluded.
 | `pf` rule text is the most fragile host interface | False E2E failures when the anchor reloads | Use per-jail sub-anchors, render rules deterministically, and review `pfctl` fixtures on a release change. |
 | Entry-point exit codes without a daemon | Exit status lost when the process ends | Record the status from inside the jail to a file under the jail root, then reconcile; validate in a spike (R-7). |
 | `lo1` aliases do not survive reboot | Jails unreachable after a reboot | Manage `cloned_interfaces` and `ifconfig_lo1_alias0` in a block in `/etc/rc.conf.d/netif` and apply them live (R-2). |
-| `base.txz` extraction safety and speed | Path escape or a slow pull | Validate every entry before writing; use the standard library or system `tar -xpf`; measure in a spike (R-9). |
+| `base.txz` extraction safety and speed | Path escape or a slow pull | Decompress with `xz -dc`, validate every entry before writing, and keep `tar -xpf` as the fallback; measured in R-9. |
 | FreeBSD-only syscalls in tests on macOS | Unit tests cannot race on the developer host | Keep host access behind `CommandRunner`; guard `syscall` use with build tags and cover it in E2E. |
 | 100% coverage with thin adapters | Gate pressure to add meaningless tests | Exclude only `main.go`, generated code and `osExecRunner`; test adapters through fixtures and failure paths. |
 | `vmactions` cannot exercise ZFS or `pf` | E2E proves the wrong thing | Prove the runner in a spike; fall back to a self-hosted 14.5 runner. |

@@ -108,8 +108,10 @@ type Manager interface {
 ```
 
 The adapter renders the `<jail-id>.conf` file (R-1), starts with
-`jail -f <file> -c`, reads `jls --libxo json` for status and runs `jexec` for
-`exec`. It does not allocate addresses, choose names or write state.
+`jail -f <file> -c`, stops with `jail -r <name>`, reads `jls --libxo json` for
+status and runs `jexec` for `exec`. The configuration uses `host.hostname` and a
+valid `exec.stop` path; `jail -f <file> -r` is not used because `-r` requires
+the jail name. It does not allocate addresses, choose names or write state.
 
 ## 🌐 `internal/network`
 

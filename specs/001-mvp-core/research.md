@@ -20,8 +20,9 @@ record the command and its output under `testdata/` or in the issue body.
 
 **Decision**: Each jail gets its own configuration file at
 `<data_dir>/jails/<jail-id>.conf`, created with mode `0600`. Start with
-`jail -f <file> -c` and stop with `jail -f <file> -r`. `/etc/jail.conf` is never
-read, written or edited.
+`jail -f <file> -c` and stop with `jail -r <name>`. `jail -f <file> -r` without
+a jail name is invalid and leaves the jail running, so the adapter always stops
+by name. `/etc/jail.conf` is never read, written or edited.
 
 **Rationale**: the file is the durable, inspectable record of the exact
 parameters used to start the jail, so reconciliation and a future `start` in
@@ -37,10 +38,15 @@ merging.
 - append to `/etc/jail.conf`: rejected because it mutates host configuration
   and conflicts with existing entries.
 
-**Evidence to capture**: on a 14.5 guest, start a jail from a file containing
-`exec.start`, `path`, `hostname`, `ip4.addr` and `devfs_ruleset`, confirm it
-appears in `jls`, stop it with `-r`, and confirm the file alone leaves nothing
-in `jls`. Also confirm a syntax error in the file fails before creation.
+**Evidence captured**: the `vmactions` FreeBSD 14.5 guest, with the probe log
+attached to the
+[spike/HP-058](https://github.com/geo-gaussian/harry-potter/releases/tag/spike/HP-058)
+release and the verdict in [#65](https://github.com/geo-gaussian/harry-potter/issues/65),
+started a jail from a file using `host.hostname`,
+`path`, `ip4.addr`, `devfs_ruleset`, `exec.start` and `exec.stop`; `jls` showed
+it; `jail -f <file> -r` printed usage and left it running; `jail -r hp-probe`
+stopped it. A malformed `ip4.addr` failed before creation with `jls` unchanged.
+The file mode was `0600`, and `exec.stop` must name a valid FreeBSD path.
 
 ### 🧪 R-2 — Loopback persistence across reboot
 
@@ -208,26 +214,34 @@ the exit code; `-t` on a pipe exits with a clear error.
 
 ### 📦 R-9 — `base.txz` extraction
 
-**Decision**: extract with the standard library `archive/tar`, streaming
-entries after a validation pass that rejects absolute paths, `..` traversal,
-device nodes and entries outside the target dataset. Ownership, mode, hard
-links and symbolic links are restored; `dev` entries are skipped as FR-013
-requires. If a measured pull is unacceptably slow, fall back to the base-system
-`tar -xpf` through `CommandRunner` with the same pre-validation.
+**Decision**: decompress `base.txz` with the base-system `xz -dc` through
+`CommandRunner`, then extract the tar stream with the standard library
+`archive/tar`, streaming entries after a validation pass that rejects absolute
+paths, `..` traversal, device nodes and entries outside the target dataset.
+Ownership, mode, hard links and symbolic links are restored; `dev` entries are
+skipped as FR-013 requires. If a measured pull is unacceptably slow, fall back
+to `tar -xpf` through `CommandRunner` with the same pre-validation.
 
-**Rationale**: an in-process extractor is fully testable and cannot be talked
-into a shell escape, which directly serves FR-014 and the 100% coverage gate.
-The system `tar` preserves flags such as `schg` more exactly, so the fallback
-remains available.
+**Rationale**: `base.txz` is xz-compressed, so decompression is an explicit
+step rather than an assumed tar stream. An in-process extractor is fully
+testable and cannot be talked into a shell escape, which directly serves FR-014
+and the 100% coverage gate. The system `tar` preserves flags such as `schg` more
+exactly, so the fallback remains available.
 
 **Alternatives considered**: `tar` only — rejected as the default because the
 validation would still need a second implementation; `libarchive` bindings —
 rejected because they need cgo.
 
-**Evidence to capture**: extract a real `base.txz` on the guest, confirm
-`/bin/sh` runs, ownership and symlinks are correct, `dev` is excluded, and
-time the extraction; a crafted archive with `../../etc/passwd` is rejected
-before any write.
+**Evidence captured**: the `vmactions` FreeBSD 14.5 guest, with the probe log
+attached to the
+[spike/HP-059](https://github.com/geo-gaussian/harry-potter/releases/tag/spike/HP-059)
+release and the verdict in [#66](https://github.com/geo-gaussian/harry-potter/issues/66),
+extracted the 155 MB xz archive: `tar -xpf` took 5 s;
+`xz -dc` took 2 s and the in-process `archive/tar` pass 1 s. `/bin/sh` from the
+in-process tree ran; ownership and modes matched; symlinks and hard links were
+present; `dev` was empty; a crafted traversal entry was rejected before writing.
+The probe used `../../tmp/hp-evil-escaped` instead of `../../etc/passwd` to avoid
+damaging the disposable guest.
 
 ### 🔐 R-10 — Mirror checksum layout
 
