@@ -36,7 +36,7 @@ harness_fail() {
 }
 
 uname -s | grep -qx FreeBSD || harness_fail "not a FreeBSD guest"
-for tool in jail jls ifconfig fetch tar; do
+for tool in jail jls ifconfig fetch tar xz; do
 	command -v "$tool" >/dev/null 2>&1 || harness_fail "$tool is missing"
 done
 [ -x spike/hp-extract ] || harness_fail "spike/hp-extract is missing for FreeBSD/amd64"
@@ -69,7 +69,7 @@ run1 ifconfig "$loopback" inet "$address/24" alias
 cat >/tmp/hp-probe.conf <<EOF
 hp-probe {
   path = "/";
-  hostname = "hp-probe";
+  host.hostname = "hp-probe";
   ip4.addr = "$address";
   devfs_ruleset = 4;
   exec.start = "/bin/sleep 300";
@@ -135,6 +135,7 @@ ls -lh "$archive" >>"$r9" 2>&1
 rm -rf /tmp/base-tar /tmp/base-go /tmp/base-evil
 mkdir -p /tmp/base-tar /tmp/base-go /tmp/base-evil
 
+# base.txz is xz-compressed; the system tar detects it, archive/tar does not.
 start=$(date +%s)
 tar -xpf "$archive" -C /tmp/base-tar >>"$r9" 2>&1
 tar_code=$?
@@ -143,7 +144,15 @@ log9 "tar_seconds=$((end - start))"
 log9 "tar_exit=$tar_code"
 
 start=$(date +%s)
-./spike/hp-extract extract "$archive" /tmp/base-go >>"$r9" 2>&1
+xz -dc "$archive" >/tmp/base.tar
+xz_code=$?
+end=$(date +%s)
+log9 "xz_seconds=$((end - start))"
+log9 "xz_exit=$xz_code"
+ls -lh /tmp/base.tar >>"$r9" 2>&1
+
+start=$(date +%s)
+./spike/hp-extract extract /tmp/base.tar /tmp/base-go >>"$r9" 2>&1
 go_code=$?
 end=$(date +%s)
 log9 "go_seconds=$((end - start))"
@@ -178,5 +187,5 @@ else
 	log9 "R9_VERDICT=needs-review"
 fi
 
-rm -rf /tmp/base-tar /tmp/base-go /tmp/base-evil /tmp/base.txz /tmp/evil.tar
+rm -rf /tmp/base-tar /tmp/base-go /tmp/base-evil /tmp/base.tar /tmp/base.txz /tmp/evil.tar
 printf 'probes complete; logs in %s\n' "$out"
