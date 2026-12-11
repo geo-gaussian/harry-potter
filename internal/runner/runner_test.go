@@ -79,6 +79,34 @@ func TestRunAttached(t *testing.T) {
 	}
 }
 
+func TestStream(t *testing.T) {
+	var stdout strings.Builder
+	result, err := New().Stream(context.Background(), &stdout, "/bin/sh", "-c", "printf out; printf err >&2")
+	if err != nil {
+		t.Fatalf("Stream error: %v", err)
+	}
+	if got := stdout.String(); got != "out" {
+		t.Errorf("streamed stdout = %q, want %q", got, "out")
+	}
+	if got := string(result.Stderr); got != "err" {
+		t.Errorf("Stderr = %q, want %q", got, "err")
+	}
+	if result.Stdout != nil {
+		t.Errorf("Stdout = %q, want nil for a streamed run", result.Stdout)
+	}
+}
+
+func TestStreamReportsExitCode(t *testing.T) {
+	var stdout strings.Builder
+	result, err := New().Stream(context.Background(), &stdout, "/bin/sh", "-c", "exit 4")
+	if err != nil {
+		t.Fatalf("Stream error: %v", err)
+	}
+	if result.ExitCode != 4 {
+		t.Errorf("ExitCode = %d, want 4", result.ExitCode)
+	}
+}
+
 func TestRunMissingBinaryReturnsError(t *testing.T) {
 	if _, err := New().Run(context.Background(), "/nonexistent/harry-potter"); err == nil {
 		t.Fatal("Run of a missing binary returned no error")

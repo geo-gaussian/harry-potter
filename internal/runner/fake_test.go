@@ -84,6 +84,40 @@ func TestFakeRunnerRecordsCallsInOrder(t *testing.T) {
 	}
 }
 
+func TestFakeRunnerStreamsScriptedStdout(t *testing.T) {
+	fake := NewFake(Response{Stdout: []byte("first"), Stderr: []byte("warn")})
+	var stdout strings.Builder
+
+	result, err := fake.Stream(context.Background(), &stdout, "/usr/bin/xz", "-dc", "base.txz")
+	if err != nil {
+		t.Fatalf("Stream error: %v", err)
+	}
+	if got := stdout.String(); got != "first" {
+		t.Errorf("streamed stdout = %q, want %q", got, "first")
+	}
+	if result.Stdout != nil {
+		t.Errorf("Result.Stdout = %q, want nil", result.Stdout)
+	}
+	if got := string(result.Stderr); got != "warn" {
+		t.Errorf("Stderr = %q, want %q", got, "warn")
+	}
+	if got := fake.Calls()[0]; got.Name != "/usr/bin/xz" || strings.Join(got.Args, " ") != "-dc base.txz" {
+		t.Errorf("recorded call = %+v", got)
+	}
+}
+
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("write failed") }
+
+func TestFakeRunnerStreamReportsAWriteFailure(t *testing.T) {
+	fake := NewFake(Response{Stdout: []byte("first")})
+
+	if _, err := fake.Stream(context.Background(), failingWriter{}, "/usr/bin/xz"); err == nil {
+		t.Fatal("Stream returned no error")
+	}
+}
+
 func TestFakeRunnerCallsReturnsACopy(t *testing.T) {
 	fake := NewFake()
 	_, _ = fake.Run(context.Background(), "/bin/true")
