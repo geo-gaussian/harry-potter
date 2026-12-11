@@ -91,11 +91,11 @@ phases.
 **Goal**: `hp host-setup` validates the host, creates only what is missing and
 is safe to re-run.
 
-**Progress**: T021 and T023 to T032 are implemented and unit-tested. T020 and
-T022 are produced by `scripts/capture-fixtures.sh` through the `capture-fixtures`
-workflow job and are ticked once the captured set is reviewed and committed.
-`hp host-setup` has not yet been run against a FreeBSD host, so SC-009 remains
-open.
+**Progress**: T020 to T032 are implemented. T020 to T022 are captured from the
+`vmactions` FreeBSD 14.5 guest by the `capture-fixtures` workflow job and
+committed under `testdata/`; the synthetic sets remain for the conditions a real
+host cannot easily produce. `hp host-setup` has not yet been run against a
+FreeBSD host, so SC-009 remains open.
 
 **Independent Test**: run `host-setup` twice on a clean guest, capture
 `zfs list`, `ifconfig` and `pfctl -sA`, and confirm the second run changes
@@ -103,12 +103,12 @@ nothing.
 
 ### 🧪 Tests for User Story 1
 
-- [ ] T020 [P] [US1] Capture version-probe fixtures under
+- [x] T020 [P] [US1] Capture version-probe fixtures under
       `testdata/host/14.5-RELEASE-p5/` with provenance (#9, #10)
 - [x] T021 [P] [US1] Add synthetic version fixtures for reboot-pending,
       userland-only patch, unsupported release and custom kernel under
       `testdata/host/synthetic/` (#10)
-- [ ] T022 [P] [US1] Add `pfctl` anchor fixtures under
+- [x] T022 [P] [US1] Add `pfctl` anchor fixtures under
       `testdata/network/14.5-RELEASE-p5/` (#36)
 - [x] T023 [P] [US1] Add host-setup tests for idempotency, dry-run, unsupported
       release and a missing anchor in `internal/host/setup_test.go` (#10)
