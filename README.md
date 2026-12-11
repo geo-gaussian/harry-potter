@@ -1,5 +1,7 @@
 # 🧙 harry-potter
 
+[![codecov](https://codecov.io/gh/geo-gaussian/harry-potter/branch/main/graph/badge.svg)](https://codecov.io/gh/geo-gaussian/harry-potter)
+
 **harry-potter** (`hp`, `harry`, `potter`) is a Go command-line scaffold for a FreeBSD jail manager. It aims to provide a unified interface for jail lifecycle, images, networks, volumes, and system monitoring.
 
 > **Status:** the repository is a CLI scaffold. Jail, image, network, volume,
