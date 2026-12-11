@@ -126,6 +126,42 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+  spike:
+    name: Spike R-1 and R-9 (freebsd/amd64)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build the extraction probe
+        run: cd spike && CGO_ENABLED=0 GOOS=freebsd GOARCH=amd64 go build -o hp-extract ./extract
+
+      - name: Start FreeBSD 14.5
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: "14.5"
+          sync: rsync
+
+      - name: Run the probes
+        shell: freebsd {0}
+        run: sh ./spike/run-probes.sh
+
+      - name: Upload the evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: spike-logs
+          path: spike/out/
+          retention-days: 7
+          if-no-files-found: warn
+
   build:
     name: Build (${{ matrix.operating-system }}/${{ matrix.architecture }})
     runs-on: ubuntu-latest
