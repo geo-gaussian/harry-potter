@@ -56,6 +56,18 @@ scope still outstanding:
 The note blocks make the gap explicit to a reader who never opens the comment
 thread.
 
+### 🚦 Definition of Ready
+
+Before implementation starts, a ticket has a phase label, the matching phase
+milestone, the phase delivery epic and an item on the project board. The
+project's *Auto-add to project* workflow must stay enabled so new issues reach
+the board; check it when the board looks incomplete.
+
+Link a pull request with a closing keyword such as `Closes #12` only when the
+merge completes the ticket's whole definition of done. A partially complete
+ticket follows the leftover-scope procedure instead, so a merged pull request
+never leaves an open ticket that is already finished.
+
 ### 🗂️ Phase Epics and Delivery Progress
 
 Each phase has one open epic whose sub-issues mirror the phase milestone. The
