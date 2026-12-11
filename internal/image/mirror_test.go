@@ -43,6 +43,17 @@ func TestArchiveURL(t *testing.T) {
 	}
 }
 
+func TestManifestURL(t *testing.T) {
+	got, err := ManifestURL("https://download.freebsd.org/releases/", "14.5-RELEASE", "arm64")
+	if err != nil {
+		t.Fatalf("ManifestURL error: %v", err)
+	}
+	want := "https://download.freebsd.org/releases/arm64/aarch64/14.5-RELEASE/MANIFEST"
+	if got != want {
+		t.Errorf("ManifestURL = %q, want %q", got, want)
+	}
+}
+
 func TestArchiveURLRejectsAnInvalidMirror(t *testing.T) {
 	cases := []string{
 		"",
