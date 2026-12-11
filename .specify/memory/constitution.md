@@ -81,9 +81,11 @@ be reused.
 Every change MUST be traceable to a GitHub issue before work starts. The issue
 records the problem, its definition of done and the phase it belongs to; the
 branch, commit subject and pull request MUST cite it. Work discovered during
-delivery MUST be captured in an issue before it merges. A change without a ticket MUST
-NOT be merged, including documentation and process changes. A spike MUST have a
-timeboxed issue and preserve its evidence under the spike rules.
+delivery MUST be captured in an issue before it merges. A change without a
+ticket MUST NOT be merged, including documentation and process changes. A spike
+MUST have a timeboxed issue and preserve its evidence under the spike rules.
+Before work starts, the issue MUST be assigned to the person doing the work and
+moved to In Progress on the project board.
 
 *Rationale*: an issue is what makes review, tracking and the phase rollup
 possible; work without one is invisible until it lands, and cannot be reviewed,
@@ -159,4 +161,4 @@ MUST state its compliance with these principles and justify any deviation;
 unresolved violations block merge. This constitution takes effect for the version
 whose ratification date is recorded below.
 
-**Version**: 1.4.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-11
+**Version**: 1.5.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-11
