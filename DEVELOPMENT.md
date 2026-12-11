@@ -167,7 +167,8 @@ own reviewed change.
 
 Work through the affected surfaces and fix whatever the change made stale:
 
-- Links: every relative link and anchor resolves.
+- Links: every relative link and anchor resolves, and no link points to a
+  workflow run, job or artefact; evidence links to an issue, release or tag.
 - Commands: examples match the Makefile, `scripts/` and the CI workflows.
 - Versions: the Go version, FreeBSD release and tool versions match the
   repository files.
@@ -184,6 +185,12 @@ change.
 Project-authored YAML files use the `.yaml` extension. `make check-yaml-ext`
 enforces this; managed Spec Kit assets and archived evidence keep their upstream
 filenames.
+
+### 🔗 Durable Links
+
+Link issues, pull requests, releases, tags and commit SHAs. Do not link workflow
+runs, jobs or artefacts: their logs and contents expire. Attach evidence to a
+release and link the release, and record the conclusion in the ticket.
 
 ## 📝 Documentation Style
 

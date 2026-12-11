@@ -82,18 +82,14 @@ lines intact.
 - a dedicated `/etc/rc.d/harry-potter` boot script: rejected as more moving
   parts that duplicate the live-apply logic.
 
-**Evidence captured**: run
-[#48465074973](https://github.com/geo-gaussian/harry-potter/actions/runs/48465074973)
-wrote `/etc/rc.conf.d/harry-potter`, rebooted and found `ifconfig: interface
-lo1 does not exist`; run
-[#48465476406](https://github.com/geo-gaussian/harry-potter/actions/runs/48465476406)
-wrote `/etc/rc.conf.d/netif`, and `lo1` and its gateway alias survived the
-reboot, but a jail could not reach the gateway until the jail's own address was
-added to `lo1`; run
-[#48465985814](https://github.com/geo-gaussian/harry-potter/actions/runs/48465985814)
-repeated the `netif` candidate with `10.0.0.2` on `lo1` and the jail pinged
-`10.0.0.1` with 0% loss. The probe output and run logs are attached to the
-`spike/HP-057` release.
+**Evidence captured**: three guest runs, with their logs attached to the
+[spike/HP-057](https://github.com/geo-gaussian/harry-potter/releases/tag/spike/HP-057)
+release. The first wrote `/etc/rc.conf.d/harry-potter`, rebooted and found
+`ifconfig: interface lo1 does not exist`; the second wrote
+`/etc/rc.conf.d/netif`, and `lo1` and its gateway alias survived the reboot, but
+a jail could not reach the gateway until the jail's own address was added to
+`lo1`; the third repeated the `netif` candidate with `10.0.0.2` on `lo1` and
+the jail pinged `10.0.0.1` with 0% loss.
 
 ### 🔗 R-3 — Orchestration layer boundary
 
@@ -381,15 +377,13 @@ create a pool or load `pf` rules would give false confidence.
 **Alternatives considered**: unit tests only — rejected by the spec; nested
 jails — rejected because `pf`, `lo1` and `zpool` are host-level operations.
 
-**Evidence captured**: run
-[#48452605689](https://github.com/geo-gaussian/harry-potter/actions/runs/48452605689)
-on the `vmactions/freebsd-vm@v1` guest with FreeBSD `14.5-RELEASE` amd64 proved
-that `mdconfig`, `zpool`/`zfs`, `jail`/`jexec` and `pfctl -a` all work as root.
-The no-process jail parameter is `persist`, not `persistent`; the correction is
-recorded in [#63](https://github.com/geo-gaussian/harry-potter/issues/63). The
-fallback is not needed, so the E2E design stands. The probe output and run logs
-are attached to the
-[`spike/HP-056` release](https://github.com/geo-gaussian/harry-potter/releases/tag/spike/HP-056).
+**Evidence captured**: the `vmactions/freebsd-vm@v1` guest with FreeBSD
+`14.5-RELEASE` amd64 proved that `mdconfig`, `zpool`/`zfs`, `jail`/`jexec` and
+`pfctl -a` all work as root. The no-process jail parameter is `persist`, not
+`persistent`; the correction is recorded in
+[#63](https://github.com/geo-gaussian/harry-potter/issues/63). The fallback is
+not needed, so the E2E design stands. The probe output and logs are attached to
+the [spike/HP-056 release](https://github.com/geo-gaussian/harry-potter/releases/tag/spike/HP-056).
 
 ## 📌 Resolved Inputs
 

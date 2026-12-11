@@ -72,5 +72,7 @@ relevant changes.
   managed tools.
 - Update documentation when verified behaviour changes. Never claim that a
   feature or check is complete without evidence.
+- Link issues, releases and tags as evidence; never link workflow runs, jobs or
+  expiring artefacts.
 - Keep secrets and sensitive host data out of source, logs, examples, and
   fixtures. Follow [SECURITY.md](./SECURITY.md).
