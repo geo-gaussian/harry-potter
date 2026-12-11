@@ -47,6 +47,8 @@ created_lo1=0
 
 cleanup() {
 	jail -f /tmp/hp-probe.conf -r >/dev/null 2>&1 || true
+	jail -f /tmp/hp-probe.conf -r hp-probe >/dev/null 2>&1 || true
+	jail -r hp-probe >/dev/null 2>&1 || true
 	if [ "$created_lo1" -eq 1 ]; then
 		ifconfig "$loopback" destroy >/dev/null 2>&1 || true
 	fi
@@ -91,16 +93,42 @@ else
 fi
 log1 "jail_seen_after_start=$seen"
 
+jail_running() {
+	if jls | awk '{print $3}' | grep -qx hp-probe; then
+		printf 'yes'
+	else
+		printf 'no'
+	fi
+}
+
 jail -f /tmp/hp-probe.conf -r >>"$r1" 2>&1
-stop=$?
-log1 "stop=$stop"
+stop_file=$?
+log1 "stop_file_no_name=$stop_file"
 jls >>"$r1" 2>&1
-if jls | awk '{print $3}' | grep -qx hp-probe; then
-	gone=no
-else
-	gone=yes
+running1=$(jail_running)
+log1 "running_after_file_no_name=$running1"
+
+stop_file_name=skipped
+running2=no
+if [ "$running1" = yes ]; then
+	jail -f /tmp/hp-probe.conf -r hp-probe >>"$r1" 2>&1
+	stop_file_name=$?
+	log1 "stop_file_and_name=$stop_file_name"
+	jls >>"$r1" 2>&1
+	running2=$(jail_running)
+	log1 "running_after_file_and_name=$running2"
 fi
-log1 "jail_gone_after_stop=$gone"
+
+stop_name=skipped
+running3=no
+if [ "$running2" = yes ]; then
+	jail -r hp-probe >>"$r1" 2>&1
+	stop_name=$?
+	log1 "stop_name_only=$stop_name"
+	jls >>"$r1" 2>&1
+	running3=$(jail_running)
+	log1 "running_after_name_only=$running3"
+fi
 
 printf 'hp-bad { path = "/"; ip4.addr = not-an-address; }\n' >/tmp/hp-bad.conf
 jls >/tmp/hp-before
@@ -115,9 +143,14 @@ else
 fi
 log1 "jls_identical_after_bad=$same"
 
-if [ "$start" -eq 0 ] && [ "$seen" = yes ] && [ "$stop" -eq 0 ] && [ "$gone" = yes ] &&
-	[ "$bad" -ne 0 ] && [ "$same" = yes ]; then
-	log1 "R1_VERDICT=jail-f-has-required-semantics"
+if [ "$start" -eq 0 ] && [ "$seen" = yes ] && [ "$bad" -ne 0 ] && [ "$same" = yes ]; then
+	if [ "$running1" = no ]; then
+		log1 "R1_VERDICT=jail-f-has-required-semantics"
+	elif [ "$running2" = no ] || [ "$running3" = no ]; then
+		log1 "R1_VERDICT=jail-f-start-works-stop-requires-name"
+	else
+		log1 "R1_VERDICT=needs-review"
+	fi
 else
 	log1 "R1_VERDICT=needs-review"
 fi
