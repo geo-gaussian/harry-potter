@@ -11,6 +11,9 @@ relevant changes.
   work by task and keep fixture captures separate.
 - Work only from a ticket. Create or cite the issue before branching, including
   for documentation and process changes; capture mid-flight scope first.
+- Use the `HPDU: ` prefix only for Dependabot-authored dependency updates; every
+  human change keeps the `HP-NNN` ticket prefix. The ticket audit accepts `HPDU`
+  only from Dependabot.
 - Assign the ticket to yourself (`@me`) and set its board status to In Progress
   before branching.
 - Hand leftover scope to a follow-up ticket; never tick an unfinished item or
@@ -68,9 +71,9 @@ relevant changes.
   workflows, Makefile recipes, CI configuration or Go source. Keep them
   POSIX-compatible; Spec Kit-managed scripts use Bash and are exempt.
 - Name project-authored YAML files with `.yaml`, never `.yml`. Managed Spec Kit
-  assets, tool-required filenames such as Jekyll's `docs/_config.yml` and GitHub
-  discussion forms under `.github/DISCUSSION_TEMPLATE/`, and archived evidence
-  keep their upstream filenames.
+  assets, tool-required filenames such as Jekyll's `docs/_config.yml`, GitHub
+  discussion forms under `.github/DISCUSSION_TEMPLATE/`,
+  `.github/dependabot.yml`, and archived evidence keep their upstream filenames.
 
 ## 📝 Documentation and Security
 

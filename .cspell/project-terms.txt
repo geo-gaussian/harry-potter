@@ -11,8 +11,10 @@ Forgejo
 FreeBSD
 gofmt
 golangci
+gomod
 Graviton
 harry-potter
+HPDU
 Jailfile
 jailctl
 jexec

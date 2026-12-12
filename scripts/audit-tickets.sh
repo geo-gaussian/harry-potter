@@ -25,7 +25,8 @@ Checks:
   - phase-labelled delivery tickets sit in their phase milestone;
   - each type/epic matches its milestone membership;
   - closed tickets have no unresolved unchecked items;
-  - pull requests since the cutoff link an issue.
+  - pull requests since the cutoff link an issue, unless Dependabot authored
+    them with the HPDU prefix.
 EOF
 }
 
@@ -178,11 +179,16 @@ while IFS= read -r number; do
 	[ -n "$number" ] && finding "#$number is closed with an unresolved unchecked item"
 done <"$tmp/boxes"
 
-# Pull requests since the cutoff must link an issue.
-gh pr list --state all --limit 200 --json number,state,title,body,createdAt \
+# Pull requests since the cutoff must link an issue. Dependabot-authored
+# dependency updates may use the HPDU prefix instead; the prefix does not
+# exempt human-authored pull requests.
+gh pr list --state all --limit 200 --json number,state,title,body,createdAt,author \
 	--jq '.[] | select(.createdAt >= "'"$since"'")
 		| select(.state != "CLOSED")
 		| select(((.title + " " + (.body // "")) | test("#[0-9]+|HP-[0-9]+")) | not)
+		| select(
+			(((.author.login // "") | test("^(app/)?dependabot(\\[bot\\])?$"))
+				and (.title | startswith("HPDU: "))) | not)
 		| "\(.number)\t\(.title)"' >"$tmp/prs"
 
 while IFS="$(printf '\t')" read -r number title; do
