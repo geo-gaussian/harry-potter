@@ -8,11 +8,19 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
 	"github.com/geo-gaussian/harry-potter/internal/runner"
 )
+
+func skipWindowsSymlinks(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows symlink and file-mode semantics differ")
+	}
+}
 
 type tarEntry struct {
 	name     string
@@ -122,6 +130,7 @@ func TestNewExtractor(t *testing.T) {
 }
 
 func TestExtractReplaysTheCapturedSubset(t *testing.T) {
+	skipWindowsSymlinks(t)
 	stream := fixtureArchive(t)
 	extractor, fake, ownershipCalls := newTestExtractor(t,
 		runner.Response{Stdout: stream},
@@ -350,6 +359,7 @@ func TestArchivePath(t *testing.T) {
 }
 
 func TestExtractRejectsUnsafeEntries(t *testing.T) {
+	skipWindowsSymlinks(t)
 	cases := []struct {
 		name       string
 		entries    []tarEntry
@@ -466,6 +476,7 @@ func TestExtractRejectsUnsafeEntries(t *testing.T) {
 }
 
 func TestExtractSkipsDevfsContents(t *testing.T) {
+	skipWindowsSymlinks(t)
 	stream := buildTar(t,
 		tarEntry{name: "etc", typeflag: tar.TypeDir, mode: 0o755},
 		tarEntry{name: "etc/hosts", typeflag: tar.TypeSymlink, linkname: "/etc/hosts"},
@@ -492,6 +503,7 @@ func TestExtractSkipsDevfsContents(t *testing.T) {
 }
 
 func TestExtractReplacesDuplicateEntries(t *testing.T) {
+	skipWindowsSymlinks(t)
 	stream := buildTar(t,
 		tarEntry{name: "a", content: "one"},
 		tarEntry{name: "a", content: "two"},

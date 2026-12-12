@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -55,7 +56,7 @@ func TestAppendEventWritesOneLine(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stat event log: %v", err)
 	}
-	if info.Mode().Perm() != 0o600 {
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Errorf("event log mode = %o, want 600", info.Mode().Perm())
 	}
 }

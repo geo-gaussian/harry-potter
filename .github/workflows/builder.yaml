@@ -33,6 +33,8 @@ jobs:
         run: make check-yaml-ext
       - name: Check documentation links
         run: make check-docs
+      - name: Check Windows builds
+        run: make check-windows
       - name: Vet
         run: make vet
 

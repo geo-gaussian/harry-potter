@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -140,7 +141,7 @@ func TestSaveAndLoadJails(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stat %s: %v", JailsName, err)
 	}
-	if info.Mode().Perm() != 0o600 {
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Errorf("%s mode = %o, want 600", JailsName, info.Mode().Perm())
 	}
 	if _, err := os.Stat(filepath.Join(dir, JailsName+".tmp")); !errors.Is(err, os.ErrNotExist) {

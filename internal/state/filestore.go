@@ -8,7 +8,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"syscall"
 )
 
 var _ Store = (*FileStore)(nil)
@@ -63,16 +62,16 @@ func (s *FileStore) Lock(ctx context.Context) (Unlock, error) {
 	if err != nil {
 		return nil, fmt.Errorf("locking %s: %w", path, err)
 	}
-	if err := syscall.Flock(int(file.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+	if err := lockFile(file); err != nil {
 		_ = file.Close()
-		if errors.Is(err, syscall.EWOULDBLOCK) {
+		if errors.Is(err, ErrLocked) {
 			return nil, fmt.Errorf("%w: %s", ErrLocked, path)
 		}
 		return nil, fmt.Errorf("locking %s: %w", path, err)
 	}
 
 	return func() error {
-		if err := syscall.Flock(int(file.Fd()), syscall.LOCK_UN); err != nil {
+		if err := unlockFile(file); err != nil {
 			_ = file.Close()
 			return fmt.Errorf("unlocking %s: %w", path, err)
 		}

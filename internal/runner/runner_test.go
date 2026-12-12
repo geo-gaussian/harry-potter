@@ -2,9 +2,17 @@ package runner
 
 import (
 	"context"
+	"runtime"
 	"strings"
 	"testing"
 )
+
+func skipPOSIXShell(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX shell binaries are not available on Windows")
+	}
+}
 
 func TestNewReturnsACommandRunner(t *testing.T) {
 	var got CommandRunner = New()
@@ -14,6 +22,7 @@ func TestNewReturnsACommandRunner(t *testing.T) {
 }
 
 func TestRunSuccess(t *testing.T) {
+	skipPOSIXShell(t)
 	result, err := New().Run(context.Background(), "/bin/sh", "-c", "exit 0")
 	if err != nil {
 		t.Fatalf("Run(exit 0) error: %v", err)
@@ -24,6 +33,7 @@ func TestRunSuccess(t *testing.T) {
 }
 
 func TestRunCapturesStreams(t *testing.T) {
+	skipPOSIXShell(t)
 	result, err := New().Run(context.Background(), "/bin/sh", "-c", "printf out; printf err >&2")
 	if err != nil {
 		t.Fatalf("Run error: %v", err)
@@ -37,6 +47,7 @@ func TestRunCapturesStreams(t *testing.T) {
 }
 
 func TestRunReportsExitCode(t *testing.T) {
+	skipPOSIXShell(t)
 	result, err := New().Run(context.Background(), "/bin/sh", "-c", "exit 3")
 	if err != nil {
 		t.Fatalf("Run error: %v", err)
@@ -47,6 +58,7 @@ func TestRunReportsExitCode(t *testing.T) {
 }
 
 func TestRunNonZeroIsNotAnError(t *testing.T) {
+	skipPOSIXShell(t)
 	result, err := New().Run(context.Background(), "/bin/sh", "-c", "exit 1")
 	if err != nil {
 		t.Fatalf("Run(exit 1) error: %v, want nil", err)
@@ -57,6 +69,7 @@ func TestRunNonZeroIsNotAnError(t *testing.T) {
 }
 
 func TestRunInput(t *testing.T) {
+	skipPOSIXShell(t)
 	result, err := New().RunInput(context.Background(), strings.NewReader("ping"), "/bin/cat")
 	if err != nil {
 		t.Fatalf("RunInput error: %v", err)
@@ -67,6 +80,7 @@ func TestRunInput(t *testing.T) {
 }
 
 func TestRunAttached(t *testing.T) {
+	skipPOSIXShell(t)
 	result, err := New().RunAttached(context.Background(), "/bin/sh", "-c", "exit 0")
 	if err != nil {
 		t.Fatalf("RunAttached error: %v", err)
@@ -80,6 +94,7 @@ func TestRunAttached(t *testing.T) {
 }
 
 func TestStream(t *testing.T) {
+	skipPOSIXShell(t)
 	var stdout strings.Builder
 	result, err := New().Stream(context.Background(), &stdout, "/bin/sh", "-c", "printf out; printf err >&2")
 	if err != nil {
@@ -97,6 +112,7 @@ func TestStream(t *testing.T) {
 }
 
 func TestStreamReportsExitCode(t *testing.T) {
+	skipPOSIXShell(t)
 	var stdout strings.Builder
 	result, err := New().Stream(context.Background(), &stdout, "/bin/sh", "-c", "exit 4")
 	if err != nil {
