@@ -47,8 +47,9 @@ documentation link, vet and coverage checks, FreeBSD cross-builds on Ubuntu, and
 a FreeBSD 14.5 E2E environment job on every pull request; the Forgejo workflow
 runs analogous jobs on its configured runner. The E2E job creates the
 file-backed test pool and test anchor through `scripts/test-env.sh`; the jail
-lifecycle suite is added by T087. Test privileged or destructive behaviour only in an isolated FreeBSD
-environment, and report any platform coverage not performed.
+lifecycle suite is added by T087. Test privileged or destructive behaviour only
+in an isolated FreeBSD environment, and report any platform coverage not
+performed.
 
 From Phase 1, CI runs `make coverage-gate` and fails when any package is below
 100% statement coverage, including adapters; only `main.go`, generated code and

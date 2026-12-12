@@ -319,11 +319,12 @@ make coverage  # race-enabled tests with coverage.out
 make coverage-gate  # fail when any package is below 100% statement coverage
 make check-fmt   # verify Go formatting without modifying files
 make check-yaml-ext  # reject project-authored YAML files with a .yml extension
+make check-docs  # check relative Markdown links
 make check-spelling  # British English spelling (requires Node.js and pnpm)
 ```
 
-The Makefile's `build`, `install`, `uninstall`, `check-fmt` and
-`check-yaml-ext` targets delegate to POSIX programs under `scripts/`.
+The Makefile's `build`, `install`, `uninstall`, `check-fmt`, `check-yaml-ext`
+and `check-docs` targets delegate to POSIX programs under `scripts/`.
 
 ## 📜 License
 
