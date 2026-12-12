@@ -146,52 +146,57 @@ nothing.
 **Independent Test**: `hp pull freebsd:14.5-RELEASE`, then
 `hp run -d --name demo ...`, and confirm the jail is in `jls` and `hp ps`.
 
+**Progress**: T033, T034 and T036–T048 are complete and merged in PRs #103 and
+#104. T035 remains open with #24. #11 and #12 remain open for ZFS mount/unmount
+and busy retry beyond the narrower T024/T025 work.
+
 ### 🧪 Tests for User Story 2
 
-- [ ] T033 [P] [US2] Add image identity tests for repository, tag, digest and
+- [x] T033 [P] [US2] Add image identity tests for repository, tag, digest and
       invalid values in `internal/image/identity_test.go` (#17)
-- [ ] T034 [P] [US2] Add pull tests for checksum mismatch, missing checksum,
+- [x] T034 [P] [US2] Add pull tests for checksum mismatch, missing checksum,
       interrupted extraction and rollback in `internal/image/pull_test.go`
       (#14, #16)
 - [ ] T035 [P] [US2] Add jail adapter tests and fixtures under
       `internal/jail/adapter_test.go` and `testdata/jail/14.5-RELEASE-p5/`
       (#24)
-- [ ] T036 [P] [US2] Add run tests for a missing image, duplicate name, rollback
+- [x] T036 [P] [US2] Add run tests for a missing image, duplicate name, rollback
       and address exhaustion in `internal/lifecycle/run_test.go` (#22)
 
 ### 📥 Implementation for User Story 2
 
-- [ ] T037 [P] [US2] Implement image identity parsing in
+- [x] T037 [P] [US2] Implement image identity parsing in
       `internal/image/identity.go`, citing `data-model.md` `Image.identity`,
       `Image.repository`, `Image.tag` and `Image.digest` (#17)
-- [ ] T038 [P] [US2] Implement mirror resolution and download with retry and
+- [x] T038 [P] [US2] Implement mirror resolution and download with retry and
       resume in `internal/image/download.go` (#13)
-- [ ] T039 [P] [US2] Implement checksum retrieval from the release `MANIFEST`
+- [x] T039 [P] [US2] Implement checksum retrieval from the release `MANIFEST`
       and SHA256 verification in `internal/image/checksum.go`, citing research
       R-10 (#14)
-- [ ] T040 [P] [US2] Implement safe `base.txz` extraction in
+- [x] T040 [P] [US2] Implement safe `base.txz` extraction in
       `internal/image/extract.go`, including `xz -dc` decompression before
       `archive/tar` and the traversal validation, following research R-9 (#15)
-- [ ] T041 [US2] Implement the `@base` snapshot and image registration in
+- [x] T041 [US2] Implement the `@base` snapshot and image registration in
       `internal/image/pull.go`, citing `data-model.md` `Image.dataset`,
       `Image.snapshot`, `Image.encoding_version`, `Image.checksum`,
       `Image.size_bytes`, `Image.architecture` and `Image.release` (#16)
-- [ ] T042 [US2] Implement image persistence in `internal/state/images.go`,
-      citing `data-model.md` `Image.identity` (#19)
-- [ ] T043 [US2] Implement the `<jail-id>.conf` renderer in
+- [x] T042 [US2] Implement image persistence in `internal/state/files.go` and
+      `internal/state/filestore.go`, citing `data-model.md` `Image.identity`
+      (#19)
+- [x] T043 [US2] Implement the `<jail-id>.conf` renderer in
       `internal/jail/config.go`, using `host.hostname` and a valid `exec.stop`
       path, following research R-1 (#21)
-- [ ] T044 [US2] Implement jail start and list in `internal/jail/adapter.go`,
+- [x] T044 [US2] Implement jail start and list in `internal/jail/adapter.go`,
       starting with `jail -f <file> -c` (#21)
-- [ ] T045 [US2] Implement the run service with name, address, port allocation,
+- [x] T045 [US2] Implement the run service with name, address, port allocation,
       clone and start in `internal/lifecycle/run.go`, citing `data-model.md`
       `Jail.id`, `Jail.name`, `Jail.address`, `Jail.dataset`, `Jail.state`,
       `Jail.runtime_mode`, `Jail.network_mode` and the State Machine (#22)
-- [ ] T046 [US2] Implement rollback after a failed clone or start in
+- [x] T046 [US2] Implement rollback after a failed clone or start in
       `internal/lifecycle/run.go` (#22)
-- [ ] T047 [US2] Register `hp pull` and `hp run`, plus their management-group
+- [x] T047 [US2] Register `hp pull` and `hp run`, plus their management-group
       equivalents, in `command/image.go` and `command/jail.go` (#22)
-- [ ] T048 [US2] Implement the image-identity encoding call at pull time in
+- [x] T048 [US2] Implement the image-identity encoding call at pull time in
       `internal/image/pull.go`, using `internal/encode` (#18)
 
 **Checkpoint**: `pull` registers an image and `run -d` returns a running jail.
