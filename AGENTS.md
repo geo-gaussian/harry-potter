@@ -68,8 +68,9 @@ relevant changes.
   workflows, Makefile recipes, CI configuration or Go source. Keep them
   POSIX-compatible; Spec Kit-managed scripts use Bash and are exempt.
 - Name project-authored YAML files with `.yaml`, never `.yml`. Managed Spec Kit
-  assets, tool-required filenames such as Jekyll's `docs/_config.yml`, and
-  archived evidence keep their upstream filenames.
+  assets, tool-required filenames such as Jekyll's `docs/_config.yml` and GitHub
+  discussion forms under `.github/DISCUSSION_TEMPLATE/`, and archived evidence
+  keep their upstream filenames.
 
 ## 📝 Documentation and Security
 

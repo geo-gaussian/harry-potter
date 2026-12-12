@@ -149,8 +149,9 @@ consistency, including links, commands, versions and claims. When review
 requests changes, the pull request MUST return to draft before the changes are
 made, and the audit MUST be repeated before it is marked ready again.
 Project-authored YAML files MUST use the `.yaml` extension; managed Spec Kit
-assets, tool-required filenames such as Jekyll's `docs/_config.yml`, and
-archived evidence keep their upstream filenames.
+assets, tool-required filenames such as Jekyll's `docs/_config.yml` and GitHub
+discussion forms under `.github/DISCUSSION_TEMPLATE/`, and archived evidence
+keep their upstream filenames.
 
 ## ⚖️ Governance
 
@@ -177,4 +178,4 @@ MUST state its compliance with these principles and justify any deviation;
 unresolved violations block merge. This constitution takes effect for the version
 whose ratification date is recorded below.
 
-**Version**: 1.6.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-12
+**Version**: 1.6.1 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-12
