@@ -87,6 +87,47 @@ and commit the reviewed files. To refresh them by hand:
 4. Run `make test` and the E2E suite. E2E is the source of truth: a unit test
    that passes while E2E fails is a defect in the unit test.
 
+## 📦 Dependency Updates
+
+Dependabot version updates are configured in `.github/dependabot.yml` for Go
+modules, pnpm dependencies and GitHub Actions. It runs weekly on Monday with a
+five-day cooldown, groups minor and patch updates per ecosystem, opens at most
+five pull requests per ecosystem and leaves major updates as individual pull
+requests. Pull requests carry the `dependencies` label and are assigned to the
+maintainer.
+
+### 🏷️ HPDU Prefix
+
+Dependabot-authored commits and pull requests use the `HPDU: ` prefix instead of
+an `HP-NNN` ticket number, for example
+`HPDU: Bump github.com/spf13/cobra from 1.8.1 to 1.9.0`. The prefix is a context
+marker for automated dependency maintenance, not a ticket. It is valid only for
+Dependabot-authored pull requests: `make audit-tickets` accepts it only when the
+author is Dependabot, and a human-authored pull request still needs a ticket.
+Every other change keeps the `HP-NNN` prefix.
+
+### 🛡️ Review and Merging
+
+Dependabot alerts and automated security fixes are enabled at repository level;
+they are not configured in `dependabot.yml`. Security updates take priority over
+routine version updates, and all updates keep the same `HPDU` prefix and
+`dependencies` label.
+
+Review every dependency pull request like any other change:
+
+- wait for the full CI run, including both FreeBSD builds and the E2E job;
+- read the release notes for behaviour, configuration or platform changes;
+- do not enable auto-merge; only the maintainer merges;
+- if an update changes verified behaviour or documentation, update the
+  documentation and open a follow-up ticket for any remaining scope.
+
+Dependabot does not update the `go` directive in `go.mod`, the Node `engines`
+range, the pinned `packageManager` version or the `.forgejo/workflows` action
+references; treat those as manual maintenance. pnpm 12 writes a two-document
+`pnpm-lock.yaml`, and GitHub's dependency graph can miss npm dependencies for
+security alerts in that layout; version updates still work, but a clean alert
+list is not proof that no npm vulnerability exists.
+
 ## 🧪 FreeBSD Test Environment
 
 Privileged runs use an isolated FreeBSD guest with a dedicated file-backed pool
@@ -323,7 +364,9 @@ trailing full stop and keep the subject within 72 characters.
 
 GitHub uses the pull request title as the squash-merge subject, so both forms
 stay aligned. The convention applies to new work; earlier titles are left as
-they are.
+they are. Dependabot-authored dependency updates use `HPDU: ` with Dependabot's
+generated `Bump ...` subject; the ticket and gerund rules do not apply to those
+bot pull requests.
 
 ## 🧭 Spec-Driven Work
 

@@ -85,11 +85,15 @@ delivery MUST be captured in an issue before it merges. A change without a
 ticket MUST NOT be merged, including documentation and process changes. A spike
 MUST have a timeboxed issue and preserve its evidence under the spike rules.
 Before work starts, the issue MUST be assigned to the person doing the work and
-moved to In Progress on the project board.
+moved to In Progress on the project board. Automated dependency updates authored
+by Dependabot MAY cite the `HPDU` context prefix instead of a ticket number; they
+MUST still pass review and every check, and the ticket audit MUST accept that
+prefix only from Dependabot.
 
 *Rationale*: an issue is what makes review, tracking and the phase rollup
 possible; work without one is invisible until it lands, and cannot be reviewed,
-scheduled or audited.
+scheduled or audited. The narrow `HPDU` exception keeps routine dependency
+maintenance visible without inventing a ticket for every bot pull request.
 
 ## ⚙️ Technology and Platform Constraints
 
@@ -149,9 +153,9 @@ consistency, including links, commands, versions and claims. When review
 requests changes, the pull request MUST return to draft before the changes are
 made, and the audit MUST be repeated before it is marked ready again.
 Project-authored YAML files MUST use the `.yaml` extension; managed Spec Kit
-assets, tool-required filenames such as Jekyll's `docs/_config.yml` and GitHub
-discussion forms under `.github/DISCUSSION_TEMPLATE/`, and archived evidence
-keep their upstream filenames.
+assets, tool-required filenames such as Jekyll's `docs/_config.yml`, GitHub
+discussion forms under `.github/DISCUSSION_TEMPLATE/`,
+`.github/dependabot.yml`, and archived evidence keep their upstream filenames.
 
 ## ⚖️ Governance
 
@@ -178,4 +182,4 @@ MUST state its compliance with these principles and justify any deviation;
 unresolved violations block merge. This constitution takes effect for the version
 whose ratification date is recorded below.
 
-**Version**: 1.6.1 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-12
+**Version**: 1.6.2 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-12
