@@ -6,34 +6,30 @@ labels: ''
 assignees: ''
 ---
 
-## 📋 Context
+## 🎯 Objective
 
-<!-- The question, why it changes the design, the timebox and the base commit. -->
+<!-- One sentence naming the question. Link the Discussion. -->
 
-## 🧪 Experiment
+## ⏱️ Timebox
 
-<!-- The isolated environment, the exact commands and the scratch branch. -->
-
-## 🧾 Evidence
-
-- [ ] an evidence commit contains `README.md`, `changes.patch`, `base-commit.txt` and sanitised logs
-- [ ] the patch is generated with `git diff --binary <base>..<spike>` or `git format-patch`
-- [ ] `make check-spike-assets` passes on every attachment
-- [ ] the scratch branch is deleted only after the protected tag exists
-
-## 🧭 Naming
-
-- Tag: `spike/HP-NNN`
-- Discussion: `Spike HP-NNN: <title>`
-- Pages page: `Spike HP-NNN: <title>` at `/spikes/hp-nnn/`
+- Start and end:
+- Base commit:
+- Scratch branch:
 
 ## ✅ Definition of done
 
-- [ ] the evidence commit is tagged `spike/HP-NNN` and the tag is protected
-- [ ] the Discussion is closed and locked after the verdict
-- [ ] the verdict and follow-ups are linked from the issue
+- [ ] the Discussion is linked here and the issue is linked there
+- [ ] findings and the verdict are recorded in Discussion comments
+- [ ] the evidence commit under `spike/HP-NNN/` contains `README.md`,
+      `changes.patch`, `base-commit.txt` and sanitised logs
+- [ ] the evidence commit carries an annotated, protected `spike/HP-NNN` tag
+- [ ] `make check-spike-assets` passes before any attachment is uploaded
+- [ ] the Pages page and reproduction commands are recorded
+- [ ] the issue is closed and the Discussion is closed and locked
 - [ ] no product release is created for the spike
 
-## 🔗 Reference
+## 🔗 Links
 
-<!-- Link the research item, affected spec/plan/tasks and follow-up issue. -->
+- Discussion:
+- Research item or specification:
+- Follow-up ticket:

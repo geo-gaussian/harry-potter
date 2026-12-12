@@ -129,14 +129,19 @@ the evidence: a README with the question, environment, commands, verdict and
 follow-ups, the exact `git diff --binary` patch against the recorded base
 commit, and the sanitised logs or other output. The spike issue records the
 timebox and outcome, and a closed, locked Discussion titled
-`Spike HP-NNN: <title>` links the tag and the issue. A GitHub release MUST NOT
-be used for spike evidence; releases are reserved for versioned product
-artefacts. A large binary that cannot live in the tagged commit MUST be stored
-in a durable evidence repository or other protected archive, with the
-Discussion linking it. A static Pages index MAY link the evidence but is never
-the record. A scratch branch is deleted only after the tag and evidence are
-recorded, and attachment files MUST pass `scripts/check-spike-assets.sh` before
-they are uploaded to a Discussion or Pages.
+`Spike HP-NNN: <title>` links the tag and the issue. A Discussion MAY be opened
+first to frame the question and its context, but no spike work starts until the
+issue is assigned and In Progress. The initial Discussion post carries the
+question, context and impact; findings and the verdict belong in comments, and
+the issue stays brief: objective, timebox, definition of done and links. A
+GitHub release MUST NOT be used for spike evidence; releases are reserved for
+versioned product artefacts. A large binary that cannot live in the tagged
+commit MUST be stored in a durable evidence repository or other protected
+archive, with the Discussion linking it. A static Pages index MAY link the
+evidence but is never the record. A scratch branch is deleted only after the
+tag and evidence are recorded, and attachment files MUST pass
+`scripts/check-spike-assets.sh` before they are uploaded to a Discussion or
+Pages.
 
 Agents MUST open pull requests as drafts and MUST NOT mark one ready for review
 until they have audited the documentation for relevance, currency and

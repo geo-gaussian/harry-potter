@@ -36,11 +36,16 @@ relevant changes.
   documentation audit in [DEVELOPMENT.md](./DEVELOPMENT.md) passes. If review
   requests changes, return it to draft before editing, then audit again before
   marking it ready.
+- Open a spike Discussion first with only the question, its context and the
+  impact; that is discovery, not work. Create a brief timeboxed spike issue
+  from it, assign it and set In Progress before the experiment, and reference
+  the Discussion and issue from each other.
 - Archive spike and investigation evidence as a protected `spike/HP-NNN` tag
-  whose commit carries the README, patch and sanitised logs. Close and lock the
-  `Spike HP-NNN: <title>` Discussion, link it from the issue, and do not create
-  a product release for a spike. Run `make check-spike-assets` before uploading
-  attachments, as described in [DEVELOPMENT.md](./DEVELOPMENT.md).
+  whose commit carries the README, patch and sanitised logs. Put findings and
+  the verdict in Discussion comments, close and lock the Discussion, link it
+  from the issue, and do not create a product release for a spike. Run
+  `make check-spike-assets` before uploading attachments, as described in
+  [DEVELOPMENT.md](./DEVELOPMENT.md).
 
 ## 🛠️ Implementation and Verification
 

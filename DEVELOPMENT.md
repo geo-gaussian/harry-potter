@@ -1,288 +1,99 @@
-# 🛠️ Development Guide
-
-## 🧰 Setup
-
-Install Git, Make, and Go 1.27.4, as specified by `go.mod`. Build from
-the repository root with `make build`. This writes `bin/harry-potter`, which is
-ignored by Git.
-
-For spelling checks, install Node.js 24 or later and pnpm 12.21.0, then run
-`pnpm install --frozen-lockfile`. Dependency install scripts are disabled in
-the repository configuration; do not override that protection.
-
-Spec Kit's bundled scripts use Bash; Python 3 is needed for some template
-composition and feature-name operations. The repository includes the Copilot
-skills and Spec Kit assets. Node.js and pnpm are not required for the Go
-build itself. The Specify CLI is useful for managing the integration and
-running its workflow, but is not required for the checks.
-
-## ✅ Checks
-
-| Command | Purpose |
-| --- | --- |
-| `make check-spelling` | Check project-authored files for British English spelling. |
-| `make check-spike-assets` | Scan spike attachments for common secrets before uploading them. |
-| `make check-fmt` | Check Go formatting without modifying files. |
-| `make check-yaml-ext` | Reject project-authored YAML files that use `.yml`. |
-| `make vet` | Run `go vet ./...`. |
-| `make test` | Run Go tests with the race detector. |
-| `make coverage` | Run race-enabled tests and write `coverage.out`. |
-| `make coverage-gate` | Run the tests and fail when any included package is below 100% statement coverage. |
-| `make audit-tickets` | Audit issue and board hygiene; needs `gh` authentication and is not a CI gate. |
-| `make build` | Build the binary for the current host. |
-| `make lint` | Run `golangci-lint`; requires it to be installed separately. |
-
-Project-owned shell programs live in standalone files, normally under
-`scripts/`, and the Makefile and CI call them by path. Do not add multi-line
-shell to Make recipes or workflow `run:` blocks. The current helpers are
-`scripts/build.sh`, `scripts/install.sh`, `scripts/uninstall.sh`,
-`scripts/check-fmt.sh`, `scripts/check-yaml-ext.sh`,
-`scripts/check-spike-assets.sh` and `scripts/coverage-gate.sh`. The isolated FreeBSD environment is managed by
-`scripts/test-env.sh`, described below.
-
-Use the smallest relevant checks during development and run the applicable
-checks before submitting changes. Race-enabled checks require a supported Go
-platform and C toolchain. GitHub CI runs spelling, formatting, YAML extension,
-vet and coverage checks, FreeBSD cross-builds on Ubuntu, and a FreeBSD 14.5 E2E
-environment job on every pull request; the Forgejo workflow runs analogous jobs
-on its configured runner. The E2E job creates the file-backed test pool and
-test anchor through `scripts/test-env.sh`; the jail lifecycle suite is added by
-T087. Test privileged or destructive behaviour only in an isolated FreeBSD
-environment, and report any platform coverage not performed.
-
-From Phase 1, CI runs `make coverage-gate` and fails when any package is below
-100% statement coverage, including adapters; only `main.go`, generated code and
-the `osExecRunner` wrapper are excluded. The exclusion list lives in
-`scripts/coverage-gate.sh` and is reviewed with any change. Do not satisfy the
-gate with a single repository-wide percentage.
-
-The GitHub `test` job uploads `coverage.out` to Codecov with
-`codecov/codecov-action` over GitHub OIDC, so no repository token is stored.
-Codecov is reporting only: its project and patch statuses are informational and
-an upload failure does not fail the Test job. The per-package script remains the
-only binding check. `codecov.yaml` ignores `main.go` and generated code, but
-path-based ignores cannot mirror the script's `osExecRunner` function exclusion,
-so the Codecov percentage is not authoritative. If branch protection is enabled,
-require the Test job, not Codecov. The Forgejo workflow runs the gate without
-uploading. To confirm an upload, check the job log and the commit on codecov.io.
-
-Run `make audit-tickets` before a phase review or release. It is read-only,
-uses your authenticated `gh`, and checks board membership, milestone
-membership, epic parity, closed-ticket checkbox hygiene and pull requests
-created since 2026-12-11 that do not link an issue. Set `HP_AUDIT_SINCE` to move
-that cutoff. Projects v2 is not readable with the default CI token, so the audit
-is a maintainer tool rather than a CI gate.
-
-Adapter tests replay golden fixtures under `testdata/`, captured from a real
-FreeBSD host. `scripts/capture-fixtures.sh` records a set into
-`testdata-capture/`; the `capture-fixtures` workflow job runs it on the
-`vmactions` guest and uploads the output as an artefact. Download the artefact
-and commit the reviewed files. To refresh them by hand:
-
-1. Confirm the host runs the pinned release, `14.5-RELEASE` with its current
-   patch level (`14.5-RELEASE-p5` on the reference host).
-2. Run the recorded commands (`zfs -H -p`, `jls --libxo json`, `pfctl`) on the
-   test host.
-3. Replace the fixtures and update the version stamp in the same reviewed
-   change.
-4. Run `make test` and the E2E suite. E2E is the source of truth: a unit test
-   that passes while E2E fails is a defect in the unit test.
-
-## 🧪 FreeBSD Test Environment
-
-Privileged runs use an isolated FreeBSD guest with a dedicated file-backed pool
-and test `pf` anchor, never production datasets or the live ruleset.
-`scripts/test-env.sh` manages the reproducible part:
-
-```sh
-scripts/test-env.sh setup
-scripts/test-env.sh verify
-scripts/test-env.sh status
-scripts/test-env.sh teardown
-```
-
-The script refuses to run outside FreeBSD, refuses a pool that does not start
-with `hp-test`, refuses a dataset outside that pool and refuses an anchor that
-does not start with `harry-potter/test`. The defaults are pool `hp-test`,
-dataset `hp-test/azkaban`, image `/tmp/harry-potter-test.img`, size `2g` and
-anchor `harry-potter/test`. Override them with `HP_TEST_POOL`,
-`HP_TEST_DATASET`, `HP_TEST_IMAGE`, `HP_TEST_DISK_SIZE` and `HP_TEST_ANCHOR`.
-It writes `/var/run/harry-potter-test.env` so `teardown` can detach the
-`md(4)` device.
-
-The script does not edit `/etc/pf.conf` and does not enable `pf` unless
-`HP_TEST_MANAGE_PF=1`; with that flag it loads a harmless rule into the
-dedicated test anchor and removes it on teardown. The anchor is not referenced
-by `pf.conf`, so it cannot change production filtering.
-
-The operator still has to prepare the isolated host: upgrade to
-`14.5-RELEASE`, retain the previous boot environment and document the rollback,
-create the bhyve guest, add the `harry-potter` anchor to `pf.conf` once and
-verify SSH afterwards, confirm console access, and point the test configuration
-at `hp-test`. The script is not a substitute for those host-specific steps.
-
-## 🪝 Optional Git Hook
-
-To opt in to the repository's pre-commit hook, run:
-
-```sh
-git config --local core.hooksPath .githooks
-```
-
-This replaces any existing local `core.hooksPath`. The hook checks spelling,
-formatting, YAML extensions, vet, and race-enabled tests against the working
-tree, not just staged files. It can be bypassed with Git's `--no-verify`; CI
-remains a separate check.
-
-The spelling configuration checks Go, Markdown, JSON, text, YAML, and other
-recognised text files. Managed Spec Kit scripts, templates, workflows, and
-skills are excluded; add project-specific terminology to
-`.cspell/project-terms.txt` and keep exceptions for external identifiers
-narrowly scoped.
-
 ## 🗄️ Preserving Spike Evidence
 
-Timeboxed spikes, investigations and other throwaway branches are archived as
-protected, annotated tags under `spike/HP-NNN`, where `NNN` is the ticket's HP
-number. The tagged commit carries the evidence; a product release is never used
-for a spike.
+Timeboxed spikes, investigations and other throwaway branches use three
+surfaces:
 
-1. Record the base commit and generate the exact delta:
+- the **Discussion** is discovery and context;
+- the **issue** is the brief timeboxed work wrapper;
+- the protected **`spike/HP-NNN` tag** is the evidence of record.
+
+A product release is never used for a spike.
+
+### 🧭 Workflow
+
+1. Open a Discussion titled `Spike HP-NNN: <title>` with only:
+   - the question;
+   - the context and why it matters;
+   - the impact of guessing or delaying;
+   - a proposed timebox.
+
+   Do not run experiments, record a verdict or attach evidence yet. The
+   Discussion is discovery, not work.
+
+2. Create a brief spike issue from the template, link the Discussion and the
+   issue to each other, assign the issue and set it In Progress. The issue
+   carries the timebox, base commit, a short definition of done and links; it
+   does not duplicate the Discussion or the full probe plan.
+
+3. Run the spike. Put commands, findings and evidence links in Discussion
+   comments and keep a short record in the issue. The verdict also belongs in a
+   comment; the migrated discussions that show it in the description are
+   historical exceptions.
+
+4. Before deleting the scratch branch, record the base and generate the delta:
    ```sh
    git diff --binary <base>..<spike> > changes.patch
    # or, for a commit series:
    git format-patch --stdout <base>..<spike> > changes.patch
    ```
-2. Create an evidence commit under `spike/HP-NNN/` containing:
+
+5. Create an evidence commit under `spike/HP-NNN/` containing:
    - `README.md` with the question, environment, commands, verdict and
      follow-ups;
    - `changes.patch` and `base-commit.txt`;
    - sanitised logs or other small output.
-3. Tag that commit with an annotated `spike/HP-NNN` tag, push it, and delete the
-   scratch branch only after the tag and evidence are recorded.
-4. Open a Discussion titled `Spike HP-NNN: <title>` in the **Spikes** category,
-   link the tag/commit and the issue, then close and lock it after the verdict.
-   Attach files only after `make check-spike-assets` passes; the check is a
-   sanity check for common secrets, not a guarantee.
-5. Add a Pages page titled `Spike HP-NNN: <title>` under `/spikes/hp-nnn/` and
-   link the tag and Discussion. Pages is a readable index, never the record.
-6. Record the outcome in the tracking issue.
 
-The `Protect spike evidence tags` ruleset restricts updates, blocks force
-pushes and restricts deletion for `refs/tags/spike/**`, so archived evidence is
+6. Tag that commit with an annotated `spike/HP-NNN` tag, push it, and delete the
+   scratch branch only after the tag and evidence are recorded.
+
+7. Run `make check-spike-assets`, then attach convenience copies to the
+   Discussion. The tagged commit is durable; Discussion attachments are not.
+   Large binaries belong in a durable evidence repository or protected archive,
+   not in a Discussion or Pages.
+
+8. Add a Pages page titled `Spike HP-NNN: <title>` under `/spikes/hp-nnn/` with
+   the base commit and reproduction commands. Pages is a readable index, never
+   the record.
+
+9. Record the verdict and follow-ups in the issue, close it when complete, and
+   close and lock the Discussion.
+
+### 🧪 Reproducing a Spike
+
+The patch is the delta from the recorded base to the spike result. It is not
+self-describing, so `base-commit.txt`, the README and the Pages page must record
+the base.
+
+```sh
+git checkout <base-commit>
+git apply --check spike-HP-NNN.patch
+git apply spike-HP-NNN.patch
+```
+
+To inspect or clone the complete tagged history instead of applying the patch:
+
+```sh
+# After unzipping spike-HP-NNN.bundle.zip
+git bundle verify spike-HP-NNN.bundle
+git clone spike-HP-NNN.bundle hp-NNN
+cd hp-NNN
+git log --oneline --decorate -n 5
+```
+
+### 🛡️ Tag Protection
+
+The `Protect spike evidence tags` ruleset restricts updates, blocks force pushes
+and restricts deletion for `refs/tags/spike/**`, so archived evidence is
 read-only while remaining browsable and cloneable. The ruleset is policy, not a
 seal: repository administrators can change or remove it, so the conclusion and
-the supporting output also belong in the issue.
+the supporting output also belong in the issue and Discussion.
+
+### 🔁 Migration Note
 
 Product releases are reserved for versioned artefacts (`v*`). The four
-historical spike releases are being migrated to this model: their assets are
-copied to the evidence/Pages/Discussion homes, and the releases are marked
+historical spike releases are migrated to this model: their assets are copied to
+the evidence, Discussion and Pages homes, and the releases are marked
 pre-release as “Spike evidence — not a product release” until their deletion is
-confirmed. Their tags remain protected.
-
-## 📬 Pull Request Lifecycle
-
-Every pull request is opened as a draft. It becomes ready for review only after
-a documentation audit, and a pull request that needs changes returns to draft
-before anything is edited. Keep each pull request to one ticket and within the
-size guide in [CONTRIBUTING.md](./CONTRIBUTING.md); captured fixtures are their
-own reviewed change.
-
-### 🔍 Documentation Audit
-
-Work through the affected surfaces and fix whatever the change made stale:
-
-- Links: every relative link and anchor resolves, and no link points to a
-  workflow run, job or artefact; evidence links to an issue, release or tag.
-- Commands: examples match the Makefile, `scripts/` and the CI workflows.
-- Versions: the Go version, FreeBSD release and tool versions match the
-  repository files.
-- Claims: statements describe verified behaviour, and nothing is called
-  implemented or complete without evidence.
-- Scope: the BRD phase, specification and architecture still describe the
-  change accurately.
-- Style: British English, emoji headings, `.yaml` for project-authored YAML,
-  and a passing `make check-spelling`.
-
-Record the audit in the pull request body, and repeat it after any further
-change.
-
-Project-authored YAML files use the `.yaml` extension. `make check-yaml-ext`
-enforces this; managed Spec Kit assets and archived evidence keep their upstream
-filenames.
-
-### 🔗 Durable Links
-
-Link issues, pull requests, releases, tags and commit SHAs. Do not link workflow
-runs, jobs or artefacts: their logs and contents expire. Attach evidence to a
-release and link the release, and record the conclusion in the ticket.
-
-## 📝 Documentation Style
-
-Project-authored prose uses British English. Every Markdown heading at levels 1
-to 3 starts with a relevant emoji, for example `## 🗂️ Dataset Layout`; the emoji
-is the first character of the heading text. Levels 4 to 6 may omit them, but
-consistency within a document is preferred.
-
-The rule covers every project-authored Markdown surface: `README.md`, the
-repository documents, specifications under `specs/`, GitHub issue bodies, pull
-request descriptions and release notes. It does not apply to code comments,
-commands inside fenced blocks, generated files, or headings and filenames that
-a managed tool requires verbatim; keep those unchanged and note the exemption
-in review.
-
-`make check-spelling` checks British English spelling. No automated check
-enforces the emoji rule yet, so reviewers check it.
-
-## 🧾 Templates
-
-The files in `.github/` are authoritative:
-
-- `pull_request_template.md` structures every pull request as Summary, Testing,
-  and Impact and Documentation.
-- `ISSUE_TEMPLATE/*.md` structures issues by kind: `task.md` for delivery
-  tasks, `bug_report.md` for defects, `feature_request.md` for proposals,
-  `documentation_issue.md` for documentation gaps, and `troubleshooting.md` for
-  questions.
-
-The web interface applies the matching template automatically. From the command
-line, open the form with `gh pr create --web` or `gh issue create --web`, or
-read the template file and keep its headings and checklist when supplying a
-body non-interactively. Do not replace the template structure with a free-form
-body.
-
-## 🏷️ Commit and Pull Request Titles
-
-Commit subjects and pull request titles start with the ticket number and a
-gerund phrase, for example `HP-003: Adding the Phase 1 specification`.
-Capitalise the first word after the colon, use British spelling, omit the
-trailing full stop and keep the subject within 72 characters.
-
-GitHub uses the pull request title as the squash-merge subject, so both forms
-stay aligned. The convention applies to new work; earlier titles are left as
-they are.
-
-## 🧭 Spec-Driven Work
-
-For substantial features, use `/speckit-specify`, review the spec, and proceed
-through `/speckit-plan`, `/speckit-tasks`, and `/speckit-implement`. The
-bundled workflow has review gates for the spec and plan. The constitution in
-[.specify/memory/constitution.md](./.specify/memory/constitution.md) is ratified
-and governs process; amend it only through `/speckit-constitution` with
-maintainer review.
-
-The phased requirements baseline is [BRD.md](./BRD.md). Each phase needs its
-own specification under `specs/` before implementation; the BRD records intent
-and acceptance criteria, not proof that a capability exists.
-
-The managed task template and task and implementation skills call for focused
-tests for changed executable behaviour and relevant failure cases; they do not
-require tests for documentation-only changes or test-first development unless
-the constitution or user requires it. Preserve this adaptation when updating
-Spec Kit. Local feature selection in `.specify/feature.json` is ignored;
-feature specifications normally live under `specs/`.
-
-The managed integration was taken from the SDD template; its licence notice is
-in [.specify/LICENSE.sdd-template](./.specify/LICENSE.sdd-template). The
-integration manifests retain their original upstream hashes, so the three
-locally adapted testing assets intentionally differ from their recorded hashes.
+confirmed. Their tags remain protected and their descriptions carry the
+verdict/evidence because they were reconstructed after the spike; future spikes
+follow the question-only Discussion and comment-based verdict above.
