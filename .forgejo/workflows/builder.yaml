@@ -39,6 +39,9 @@ jobs:
       - name: Check YAML extensions
         run: make check-yaml-ext
 
+      - name: Check documentation links
+        run: make check-docs
+
       - name: Vet
         run: make vet
 

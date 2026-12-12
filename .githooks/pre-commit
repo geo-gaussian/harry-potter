@@ -2,9 +2,10 @@
 
 set -eu
 
-echo "Checking spelling, Go formatting, YAML extensions, vet, and tests..."
+echo "Checking spelling, Go formatting, YAML extensions, Markdown links, vet, and tests..."
 make check-spelling
 make check-fmt
 make check-yaml-ext
+make check-docs
 make vet
 make test
