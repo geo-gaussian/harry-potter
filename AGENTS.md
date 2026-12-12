@@ -36,9 +36,11 @@ relevant changes.
   documentation audit in [DEVELOPMENT.md](./DEVELOPMENT.md) passes. If review
   requests changes, return it to draft before editing, then audit again before
   marking it ready.
-- Archive spike and investigation evidence as a protected `spike/` tag and
-  release before deleting its branch, as described in
-  [DEVELOPMENT.md](./DEVELOPMENT.md).
+- Archive spike and investigation evidence as a protected `spike/HP-NNN` tag
+  whose commit carries the README, patch and sanitised logs. Close and lock the
+  `Spike HP-NNN: <title>` Discussion, link it from the issue, and do not create
+  a product release for a spike. Run `make check-spike-assets` before uploading
+  attachments, as described in [DEVELOPMENT.md](./DEVELOPMENT.md).
 
 ## 🛠️ Implementation and Verification
 
@@ -61,7 +63,8 @@ relevant changes.
   workflows, Makefile recipes, CI configuration or Go source. Keep them
   POSIX-compatible; Spec Kit-managed scripts use Bash and are exempt.
 - Name project-authored YAML files with `.yaml`, never `.yml`. Managed Spec Kit
-  assets and archived evidence keep their upstream filenames.
+  assets, tool-required filenames such as Jekyll's `docs/_config.yml`, and
+  archived evidence keep their upstream filenames.
 
 ## 📝 Documentation and Security
 

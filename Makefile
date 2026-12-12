@@ -3,7 +3,9 @@ ALIASES    := hp harry potter
 MODULE     := github.com/geo-gaussian/harry-potter
 DESTDIR    ?= /usr/local/bin
 
-.PHONY: build clean install uninstall lint vet fmt check-fmt check-yaml-ext check-spelling test coverage coverage-gate audit-tickets tidy
+.PHONY: build clean install uninstall lint vet fmt check-fmt check-yaml-ext check-spelling check-spike-assets test coverage coverage-gate audit-tickets tidy
+
+SPIKE_ASSETS ?= bin/spikes
 
 build:
 	@scripts/build.sh "$(MODULE)" "bin/$(BINARY)"
@@ -37,6 +39,9 @@ check-yaml-ext:
 
 check-spelling:
 	pnpm run lint:spelling
+
+check-spike-assets:
+	@scripts/check-spike-assets.sh "$(SPIKE_ASSETS)"
 
 test:
 	go test -race -count=1 ./...

@@ -21,6 +21,7 @@ running its workflow, but is not required for the checks.
 | Command | Purpose |
 | --- | --- |
 | `make check-spelling` | Check project-authored files for British English spelling. |
+| `make check-spike-assets` | Scan spike attachments for common secrets before uploading them. |
 | `make check-fmt` | Check Go formatting without modifying files. |
 | `make check-yaml-ext` | Reject project-authored YAML files that use `.yml`. |
 | `make vet` | Run `go vet ./...`. |
@@ -35,8 +36,8 @@ Project-owned shell programs live in standalone files, normally under
 `scripts/`, and the Makefile and CI call them by path. Do not add multi-line
 shell to Make recipes or workflow `run:` blocks. The current helpers are
 `scripts/build.sh`, `scripts/install.sh`, `scripts/uninstall.sh`,
-`scripts/check-fmt.sh`, `scripts/check-yaml-ext.sh` and
-`scripts/coverage-gate.sh`. The isolated FreeBSD environment is managed by
+`scripts/check-fmt.sh`, `scripts/check-yaml-ext.sh`,
+`scripts/check-spike-assets.sh` and `scripts/coverage-gate.sh`. The isolated FreeBSD environment is managed by
 `scripts/test-env.sh`, described below.
 
 Use the smallest relevant checks during development and run the applicable
@@ -142,19 +143,42 @@ narrowly scoped.
 ## 🗄️ Preserving Spike Evidence
 
 Timeboxed spikes, investigations and other throwaway branches are archived as
-annotated tags under `spike/`, not deleted outright:
+protected, annotated tags under `spike/HP-NNN`, where `NNN` is the ticket's HP
+number. The tagged commit carries the evidence; a product release is never used
+for a spike.
 
-1. Tag the final commit with an annotated tag, for example
-   `git tag -a spike/HP-056 <sha> -m "<what the spike proved>"`.
-2. Push the tag and create a release from it, attaching the probe log or other
-   evidence so the result survives workflow log expiry.
-3. Record the outcome in the tracking issue and leave the release published.
+1. Record the base commit and generate the exact delta:
+   ```sh
+   git diff --binary <base>..<spike> > changes.patch
+   # or, for a commit series:
+   git format-patch --stdout <base>..<spike> > changes.patch
+   ```
+2. Create an evidence commit under `spike/HP-NNN/` containing:
+   - `README.md` with the question, environment, commands, verdict and
+     follow-ups;
+   - `changes.patch` and `base-commit.txt`;
+   - sanitised logs or other small output.
+3. Tag that commit with an annotated `spike/HP-NNN` tag, push it, and delete the
+   scratch branch only after the tag and evidence are recorded.
+4. Open a Discussion titled `Spike HP-NNN: <title>` in the **Spikes** category,
+   link the tag/commit and the issue, then close and lock it after the verdict.
+   Attach files only after `make check-spike-assets` passes; the check is a
+   sanity check for common secrets, not a guarantee.
+5. Add a Pages page titled `Spike HP-NNN: <title>` under `/spikes/hp-nnn/` and
+   link the tag and Discussion. Pages is a readable index, never the record.
+6. Record the outcome in the tracking issue.
 
 The `Protect spike evidence tags` ruleset restricts updates, blocks force
 pushes and restricts deletion for `refs/tags/spike/**`, so archived evidence is
 read-only while remaining browsable and cloneable. The ruleset is policy, not a
 seal: repository administrators can change or remove it, so the conclusion and
 the supporting output also belong in the issue.
+
+Product releases are reserved for versioned artefacts (`v*`). The four
+historical spike releases are being migrated to this model: their assets are
+copied to the evidence/Pages/Discussion homes, and the releases are marked
+pre-release as “Spike evidence — not a product release” until their deletion is
+confirmed. Their tags remain protected.
 
 ## 📬 Pull Request Lifecycle
 
