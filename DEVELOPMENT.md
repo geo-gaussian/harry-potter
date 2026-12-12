@@ -24,6 +24,7 @@ running its workflow, but is not required for the checks.
 | `make check-fmt` | Check Go formatting without modifying files. |
 | `make check-yaml-ext` | Reject project-authored YAML files that use `.yml`. |
 | `make check-docs` | Check relative Markdown links in project-authored files. |
+| `make check-windows` | Cross-build the Go code and tests for Windows without a Windows runner. |
 | `make vet` | Run `go vet ./...`. |
 | `make test` | Run Go tests with the race detector. |
 | `make coverage` | Run race-enabled tests and write `coverage.out`. |
@@ -37,19 +38,28 @@ Project-owned shell programs live in standalone files, normally under
 shell to Make recipes or workflow `run:` blocks. The current helpers are
 `scripts/build.sh`, `scripts/install.sh`, `scripts/uninstall.sh`,
 `scripts/check-fmt.sh`, `scripts/check-yaml-ext.sh`,
-`scripts/check-docs.sh` and `scripts/coverage-gate.sh`. The isolated FreeBSD
-environment is managed by `scripts/test-env.sh`, described below.
+`scripts/check-docs.sh`, `scripts/check-windows.sh` and
+`scripts/coverage-gate.sh`. The isolated FreeBSD environment is managed by
+`scripts/test-env.sh`, described below.
 
 Use the smallest relevant checks during development and run the applicable
 checks before submitting changes. Race-enabled checks require a supported Go
 platform and C toolchain. GitHub CI runs spelling, formatting, YAML extension,
-documentation link, vet and coverage checks, FreeBSD cross-builds on Ubuntu, and
-a FreeBSD 14.5 E2E environment job on every pull request; the Forgejo workflow
-runs analogous jobs on its configured runner. The E2E job creates the
+documentation link, Windows cross-build, vet and coverage checks, FreeBSD
+cross-builds on Ubuntu, and a FreeBSD 14.5 E2E environment job on every pull
+request; the Forgejo workflow runs analogous jobs on its configured runner. The E2E job creates the
 file-backed test pool and test anchor through `scripts/test-env.sh`; the jail
 lifecycle suite is added by T087. Test privileged or destructive behaviour only
 in an isolated FreeBSD environment, and report any platform coverage not
 performed.
+
+Windows is a supported development host for the Go code and unit tests. CI has
+no Windows runner, so Windows contributors MUST run `go test ./...` locally.
+Use WSL2 for `make`, `scripts/*.sh` and spelling; native Windows is for
+`go build` and `go test`. `make check-windows` is the CI cross-build and vet
+check and also runs under WSL2. Unix-specific tests for file modes, symlinks and
+POSIX shell execution skip on Windows; they run on Linux, macOS and FreeBSD.
+The runtime remains FreeBSD-only.
 
 From Phase 1, CI runs `make coverage-gate` and fails when any package is below
 100% statement coverage, including adapters; only `main.go`, generated code and
@@ -172,9 +182,9 @@ git config --local core.hooksPath .githooks
 ```
 
 This replaces any existing local `core.hooksPath`. The hook checks spelling,
-formatting, YAML extensions, Markdown links, vet, and race-enabled tests against
-the working tree, not just staged files. It can be bypassed with Git's
-`--no-verify`; CI remains a separate check.
+formatting, YAML extensions, Markdown links, Windows cross-builds, vet, and
+race-enabled tests against the working tree, not just staged files. It can be
+bypassed with Git's `--no-verify`; CI remains a separate check.
 
 The spelling configuration checks Go, Markdown, JSON, text, YAML, and other
 recognised text files. Managed Spec Kit scripts, templates, workflows, and

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -154,7 +155,7 @@ func TestSetupPreparesAFreshHost(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stat data dir: %v", err)
 	}
-	if info.Mode().Perm() != 0o700 {
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o700 {
 		t.Errorf("data dir mode = %04o, want 0700", info.Mode().Perm())
 	}
 

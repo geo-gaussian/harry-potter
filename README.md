@@ -303,7 +303,9 @@ Pass a custom path with the global `--config` flag.
 ## 🧑‍💻 Development
 
 See [DEVELOPMENT.md](./DEVELOPMENT.md) for setup, checks, the optional Git hook,
-and the spec-driven workflow. [BRD.md](./BRD.md) is the phased requirements
+and the spec-driven workflow. The runtime is FreeBSD-only; development hosts can
+be any OS with Go. Windows contributors use WSL2 for the POSIX make targets and
+scripts and run `go test` natively. [BRD.md](./BRD.md) is the phased requirements
 baseline and [ARCHITECTURE.md](./ARCHITECTURE.md) describes the current structure
 and planned architecture; [CONTRIBUTING.md](./CONTRIBUTING.md) and
 [AGENTS.md](./AGENTS.md) provide contributor and agent guidance.
@@ -320,11 +322,13 @@ make coverage-gate  # fail when any package is below 100% statement coverage
 make check-fmt   # verify Go formatting without modifying files
 make check-yaml-ext  # reject project-authored YAML files with a .yml extension
 make check-docs  # check relative Markdown links
+make check-windows  # cross-build the Go code for Windows
 make check-spelling  # British English spelling (requires Node.js and pnpm)
 ```
 
-The Makefile's `build`, `install`, `uninstall`, `check-fmt`, `check-yaml-ext`
-and `check-docs` targets delegate to POSIX programs under `scripts/`.
+The Makefile's `build`, `install`, `uninstall`, `check-fmt`, `check-yaml-ext`,
+`check-docs` and `check-windows` targets delegate to POSIX programs under
+`scripts/`.
 
 ## 📜 License
 

@@ -7,7 +7,6 @@ import (
 	"os"
 	"regexp"
 	"strings"
-	"syscall"
 
 	"github.com/geo-gaussian/harry-potter/internal/network"
 	"github.com/geo-gaussian/harry-potter/internal/zfs"
@@ -258,9 +257,4 @@ func (s *Setup) ensureDataDir(path string) error {
 		return fmt.Errorf("securing %s: %w", path, err)
 	}
 	return nil
-}
-
-// writable reports whether the process may create entries in dir.
-func writable(dir string) error {
-	return syscall.Access(dir, 0x2)
 }
