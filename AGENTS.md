@@ -35,10 +35,11 @@ relevant changes.
 - Open a pull request and stop there. Only the maintainer merges: never merge,
   squash, rebase or otherwise land a pull request, and never push to `main`,
   even when a session asks for it.
-- Open every pull request as a draft. Mark it ready for review only after the
-  documentation audit in [DEVELOPMENT.md](./DEVELOPMENT.md) passes. If review
-  requests changes, return it to draft before editing, then audit again before
-  marking it ready.
+- Open every human- or agent-authored pull request as a draft. Mark it ready for
+  review only after the documentation audit in [DEVELOPMENT.md](./DEVELOPMENT.md)
+  passes. Dependabot opens its own updates ready for review; review them and
+  merge only after CI. If review requests changes, return the pull request to
+  draft before editing, then audit again before marking it ready.
 - Open a spike Discussion first with only the question, its context and the
   impact; that is discovery, not work. Create a brief timeboxed spike issue
   from it, assign it and set In Progress before the experiment, and reference

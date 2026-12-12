@@ -2,15 +2,16 @@
 
 [![codecov](https://codecov.io/gh/geo-gaussian/harry-potter/branch/main/graph/badge.svg)](https://codecov.io/gh/geo-gaussian/harry-potter)
 
-**harry-potter** (`hp`, `harry`, `potter`) is a Go command-line scaffold for a FreeBSD jail manager. It aims to provide a unified interface for jail lifecycle, images, networks, volumes, and system monitoring.
+**harry-potter** (`hp`, `harry`, `potter`) is a Go command-line tool for a FreeBSD jail manager. It aims to provide a unified interface for jail lifecycle, images, networks, volumes, and system monitoring.
 
-> **Status:** `hp host-setup` is implemented and unit-tested; it has not yet
-> been verified on a FreeBSD host. The remaining jail, image, network, volume,
-> system, and registry operations are not implemented and return a
-> not-implemented error. The examples below describe the intended interface, not
-> working operations. [BRD.md](./BRD.md) records the phased plan; Phase 1
-> (MVP core) covers `host-setup`, `pull`, `run`, `ps`, `exec`, `stop`, `rm`,
-> `images` and `rmi`.
+> **Status:** `hp host-setup`, `hp pull` and `hp run -d` are implemented and
+> unit-tested; they have not yet been verified end to end on a FreeBSD host.
+> Attached `run -it`, `ps`, `exec`, `stop`, `rm`, ports, teardown and the
+> remaining image, network, volume, system and registry operations still return
+> a not-implemented error. The examples below describe the intended interface;
+> only the implemented commands work. [BRD.md](./BRD.md) records the phased plan;
+> Phase 1 (MVP core) covers `host-setup`, `pull`, `run`, `ps`, `exec`, `stop`,
+> `rm`, `images` and `rmi`.
 
 📚 Documentation and spike evidence: <https://geo-gaussian.github.io/harry-potter/>
 
@@ -32,8 +33,8 @@ Phases refer to the delivery plan in [BRD.md](./BRD.md).
 
 ## 📋 Intended Runtime Requirements
 
-These are target requirements for the planned runtime, not a verified support
-policy for the current scaffold.
+These are target requirements for the planned runtime, not yet a verified
+support policy for the implemented commands.
 
 - FreeBSD `14.5-RELEASE` and its patch levels on `amd64` or `arm64`; older
   releases are unsupported for the MVP
@@ -48,7 +49,7 @@ policy for the current scaffold.
 
 | Phase | Focus | Status |
 | --- | --- | --- |
-| **1 — MVP core** | `host-setup`, base image `pull`, `run`/`ps`/`exec`/`stop`/`rm`, `images`/`rmi`, dual runtime modes, `pf` port mapping, durable state. | Planned |
+| **1 — MVP core** | `host-setup`, base image `pull`, `run`/`ps`/`exec`/`stop`/`rm`, `images`/`rmi`, dual runtime modes, `pf` port mapping, durable state. | In progress |
 | **2 — Builds** | `init` Jailfile scaffolding, `Jailfile` parsing and content-addressable ZFS layer caching. | Planned |
 | **3 — Operational parity** | Remaining jail commands, logs, statistics, events, structured output, volumes, `rctl` limits, system inspection. | Planned |
 | **4 — Virtual networking** | `epair(4)`/`bridge(4)` networks and VNET jails. | Planned |
@@ -81,10 +82,11 @@ The binary is installed as `harry-potter`. Three symlinks pointing to the same b
 | `harry`  | `harry-potter` |
 | `potter` | `harry-potter` |
 
-## 🚀 Intended Quick Start
+## 🚀 Quick Start
 
-These commands are examples of the intended workflow and do not yet manage
-jails or images.
+`hp host-setup`, `hp pull` and `hp run -d` work. Attached mode, `ps`, logs and
+the remaining commands in these examples describe the intended interface, not
+working operations. Start with a prepared FreeBSD host.
 
 ```sh
 # Prepare the host: datasets, loopback interface, pf anchor (Phase 1)
@@ -129,10 +131,10 @@ Phase 1 covers `host-setup`, `pull`, `run`, `ps`, `exec`, `stop`, `rm`,
 ## 🛠️ Management commands
 
 This section describes the full target interface. `hp host-setup` prepares the
-host and must run first. Phase 1 implements `host-setup`, `pull`, `run`,
-`ls`/`ps`, `exec`, `stop`, `rm`, `images` and `rmi`; the other commands follow
-in later phases as described in [BRD.md](./BRD.md). `hp init` scaffolds a
-Jailfile and arrives with the Phase 2 build work.
+host and must run first. Phase 1 targets `host-setup`, `pull`, `run`, `ls`/`ps`,
+`exec`, `stop`, `rm`, `images` and `rmi`; the other commands follow in later
+phases as described in [BRD.md](./BRD.md). `hp init` scaffolds a Jailfile and
+arrives with the Phase 2 build work.
 
 ### 🔒 `jail` — manage jails
 
@@ -271,9 +273,9 @@ runs a single foreground process and stops the jail when that process exits.
 The CLI reads `~/.harry-potter/config.yaml` on startup and refuses to run when
 the file is invalid. Settings resolve as command-line flag, `HARRY_POTTER_*`
 environment variable, configuration file, built-in default. The following
-illustrates the settings; the scaffold does not yet apply them to jail
-operations. ZFS is required for the planned runtime, so `zfs.enabled` is not
-intended to be disabled:
+illustrates the settings; `host-setup`, `pull` and `run` apply them, and the
+remaining commands do not yet use them. ZFS is required for the planned runtime,
+so `zfs.enabled` is not intended to be disabled:
 
 ```yaml
 data_dir: /var/db/harry-potter
@@ -302,8 +304,8 @@ Pass a custom path with the global `--config` flag.
 
 See [DEVELOPMENT.md](./DEVELOPMENT.md) for setup, checks, the optional Git hook,
 and the spec-driven workflow. [BRD.md](./BRD.md) is the phased requirements
-baseline and [ARCHITECTURE.md](./ARCHITECTURE.md) describes the current
-scaffold and planned architecture; [CONTRIBUTING.md](./CONTRIBUTING.md) and
+baseline and [ARCHITECTURE.md](./ARCHITECTURE.md) describes the current structure
+and planned architecture; [CONTRIBUTING.md](./CONTRIBUTING.md) and
 [AGENTS.md](./AGENTS.md) provide contributor and agent guidance.
 
 ```sh

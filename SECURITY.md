@@ -12,10 +12,10 @@ enabled.
 Jail management can require elevated privileges and can affect host files,
 networking, firewall rules, and isolation boundaries. Treat inputs and image
 contents as untrusted, avoid shell interpolation, and test host-changing
-operations in an isolated FreeBSD environment. The current scaffold does not
-establish a security boundary or implement jail isolation.
+operations in an isolated FreeBSD environment. The current runtime does not yet
+establish a hardened security boundary or guarantee jail isolation.
 
-When the runtime is implemented, the security and isolation requirements in
+As the runtime expands, the security and isolation requirements in
 [BRD.md](./BRD.md) apply: manage `pf` rules only inside the dedicated
 `harry-potter` anchor and never edit `/etc/pf.conf`; keep state files under the
 data directory non-world-readable; and verify the kernel-versus-userland

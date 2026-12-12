@@ -90,11 +90,11 @@ and commit the reviewed files. To refresh them by hand:
 ## 📦 Dependency Updates
 
 Dependabot version updates are configured in `.github/dependabot.yml` for Go
-modules, pnpm dependencies and GitHub Actions. It runs weekly on Monday with a
-five-day cooldown, groups minor and patch updates per ecosystem, opens at most
-five pull requests per ecosystem and leaves major updates as individual pull
-requests. Pull requests carry the `dependencies` label and are assigned to the
-maintainer.
+modules, pnpm dependencies and GitHub Actions. It is scheduled weekly on Monday
+with a five-day cooldown and also runs when the configuration changes. It groups
+minor and patch updates per ecosystem, opens at most five pull requests per
+ecosystem and leaves major updates as individual pull requests. Pull requests
+carry the `dependencies` label and are assigned to the maintainer.
 
 ### 🏷️ HPDU Prefix
 
@@ -283,30 +283,41 @@ verdict above.
 
 ## 📬 Pull Request Lifecycle
 
-Every pull request is opened as a draft. It becomes ready for review only after
-a documentation audit, and a pull request that needs changes returns to draft
-before anything is edited. Keep each pull request to one ticket and within the
-size guide in [CONTRIBUTING.md](./CONTRIBUTING.md); captured fixtures are their
-own reviewed change.
+Every human- or agent-authored pull request is opened as a draft. It becomes
+ready for review only after a documentation audit, and a pull request that needs
+changes returns to draft before anything is edited. Dependabot opens its own
+updates ready for review; review them and merge only after CI. Keep each pull
+request to one ticket, or the Dependabot `HPDU` exception, and within the size
+guide in [CONTRIBUTING.md](./CONTRIBUTING.md); captured fixtures are their own
+reviewed change.
 
 ### 🔍 Documentation Audit
 
-Work through the affected surfaces and fix whatever the change made stale:
+Work through this fixed checklist and fix whatever the change made stale:
 
-- Links: every relative link and anchor resolves, and no link points to a
-  workflow run, job or artefact; evidence links to an issue, release or tag.
-- Commands: examples match the Makefile, `scripts/` and the CI workflows.
+- Links: every relative link and anchor resolves; external links, including the
+  Pages site and the public issue tracker, resolve without authentication; and
+  no link points to a workflow run, job or artefact.
+- Commands: examples match the Makefile, `scripts/` and the CI workflows, and
+  still work from a clean checkout.
 - Versions: the Go version, FreeBSD release and tool versions match the
   repository files.
-- Claims: statements describe verified behaviour, and nothing is called
-  implemented or complete without evidence.
-- Scope: the BRD phase, specification and architecture still describe the
-  change accurately.
+- Claims: statements describe verified behaviour in both directions: nothing is
+  called implemented without evidence, and nothing still says a delivered
+  capability is missing or planned.
+- Scope: `README.md`, `ARCHITECTURE.md`, `BRD.md`, `docs/`, `SECURITY.md`,
+  `CONTRIBUTING.md`, `DEVELOPMENT.md` and `AGENTS.md` agree with the
+  implementation; `specs/*/tasks.md` checkboxes and the issue states they cite
+  match.
+- Process: Discussions, pinned posts and repository settings referenced by the
+  documentation still match the written workflow.
 - Style: British English, emoji headings, `.yaml` for project-authored YAML,
   and a passing `make check-spelling`.
 
 Record the audit in the pull request body, and repeat it after any further
-change.
+change. Run the same checklist after external changes such as a Dependabot
+configuration, repository setting or pinned Discussion, and as a periodic
+documentation consistency ticket at least once per phase.
 
 Project-authored YAML files use the `.yaml` extension. `make check-yaml-ext`
 enforces this; managed Spec Kit assets and archived evidence keep their upstream

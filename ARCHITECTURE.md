@@ -8,26 +8,29 @@ covers jail lifecycle, images, virtual networks, volumes, resource limits and
 system inspection. [BRD.md](./BRD.md) is the phased requirements baseline for
 that goal.
 
-The repository is a CLI scaffold with its first working command. `hp host-setup`
-validates and prepares a host; the remaining jail, image, network, volume,
-system and registry commands return a not-implemented error. Phase 1 of the BRD
-is the implementation target.
+The repository is a Go CLI with `hp host-setup`, `hp pull` and `hp run -d`
+implemented and unit-tested. Most of the remaining jail, image, network,
+volume, system and registry surface still returns a not-implemented error.
+Phase 1 of the BRD is the implementation target, and end-to-end verification is
+tracked by T087.
 
 ## 🧩 Current Structure
 
 - `main.go` calls `command.Execute`.
 - `command/` defines the Cobra command tree, flags, argument validation,
   top-level shorthands, configuration initialisation, and version output.
-  Jail, image, network, volume, system, and registry operations currently
-  return a not-implemented error.
+  `host-setup`, `pull` and `run -d` are wired; the remaining operations return a
+  not-implemented error.
 - `internal/config/` resolves flags, `HARRY_POTTER_*` environment variables, the
-  YAML configuration file and built-in defaults; `internal/jail/` defines the
-  domain types and the jail adapter seam. `internal/runner/` is the only package
-  that executes a host command. `internal/zfs/` and `internal/network/` carry the
-  dataset, pf anchor and loopback adapters; `internal/host/` adds the version
-  policy and host setup; `internal/state/` and `internal/encode/` hold the JSON
-  store, event log and dataset-name codec. `hp host-setup` is the first wired
-  command; the remaining operations still return not-implemented.
+  YAML configuration file and built-in defaults; `internal/image/` resolves,
+  downloads, verifies and extracts base archives; `internal/lifecycle/` creates,
+  starts and records jails; `internal/jail/` defines the domain types and the
+  jail adapter seam. `internal/runner/` is the only package that executes a host
+  command. `internal/zfs/` and `internal/network/` carry the dataset, pf anchor,
+  loopback and address adapters; `internal/host/` adds the version policy and
+  host setup; `internal/state/` and `internal/encode/` hold the JSON store,
+  event log and dataset-name codec. `hp host-setup`, `hp pull` and `hp run -d`
+  are wired; the remaining operations still return not-implemented.
 - `.specify/` contains the Spec Kit templates, scripts, and workflow;
   `.github/skills/` contains the Copilot skills. Feature specifications will
   normally be created under `specs/`.
@@ -37,8 +40,8 @@ is the implementation target.
   lifecycle suite that uses them is added by T087.
 
 The root command reads and validates configuration on startup. The settings
-drive `host-setup`; they do not yet configure a jail runtime. See
-[DEVELOPMENT.md](./DEVELOPMENT.md) for validation and platform limitations.
+drive `host-setup`, `pull` and `run`; the remaining commands do not yet use them.
+See [DEVELOPMENT.md](./DEVELOPMENT.md) for validation and platform limitations.
 
 ## 🗺️ Planned Architecture
 
