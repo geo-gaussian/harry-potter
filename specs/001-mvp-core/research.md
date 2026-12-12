@@ -38,10 +38,10 @@ merging.
 - append to `/etc/jail.conf`: rejected because it mutates host configuration
   and conflicts with existing entries.
 
-**Evidence captured**: the `vmactions` FreeBSD 14.5 guest, with the probe log
-attached to the
-[spike/HP-058](https://github.com/geo-gaussian/harry-potter/releases/tag/spike/HP-058)
-release and the verdict in [#65](https://github.com/geo-gaussian/harry-potter/issues/65),
+**Evidence captured**: the `vmactions` FreeBSD 14.5 guest, with the evidence in
+the [spike/HP-058 tag](https://github.com/geo-gaussian/harry-potter/tree/spike/HP-058)
+and its [Discussion](https://github.com/geo-gaussian/harry-potter/discussions/110),
+and the verdict in [#65](https://github.com/geo-gaussian/harry-potter/issues/65),
 started a jail from a file using `host.hostname`,
 `path`, `ip4.addr`, `devfs_ruleset`, `exec.start` and `exec.stop`; `jls` showed
 it; `jail -f <file> -r` printed usage and left it running; `jail -r hp-probe`
@@ -82,9 +82,10 @@ lines intact.
 - a dedicated `/etc/rc.d/harry-potter` boot script: rejected as more moving
   parts that duplicate the live-apply logic.
 
-**Evidence captured**: three guest runs, with their logs attached to the
-[spike/HP-057](https://github.com/geo-gaussian/harry-potter/releases/tag/spike/HP-057)
-release. The first wrote `/etc/rc.conf.d/harry-potter`, rebooted and found
+**Evidence captured**: three guest runs, recorded in the
+[spike/HP-057 tag](https://github.com/geo-gaussian/harry-potter/tree/spike/HP-057)
+and its [Discussion](https://github.com/geo-gaussian/harry-potter/discussions/109).
+The first wrote `/etc/rc.conf.d/harry-potter`, rebooted and found
 `ifconfig: interface lo1 does not exist`; the second wrote
 `/etc/rc.conf.d/netif`, and `lo1` and its gateway alias survived the reboot, but
 a jail could not reach the gateway until the jail's own address was added to
@@ -228,10 +229,10 @@ exactly, so the fallback remains available.
 validation would still need a second implementation; `libarchive` bindings —
 rejected because they need cgo.
 
-**Evidence captured**: the `vmactions` FreeBSD 14.5 guest, with the probe log
-attached to the
-[spike/HP-059](https://github.com/geo-gaussian/harry-potter/releases/tag/spike/HP-059)
-release and the verdict in [#66](https://github.com/geo-gaussian/harry-potter/issues/66),
+**Evidence captured**: the `vmactions` FreeBSD 14.5 guest, with the evidence in
+the [spike/HP-059 tag](https://github.com/geo-gaussian/harry-potter/tree/spike/HP-059)
+and its [Discussion](https://github.com/geo-gaussian/harry-potter/discussions/111),
+and the verdict in [#66](https://github.com/geo-gaussian/harry-potter/issues/66),
 extracted the 155 MB xz archive: `tar -xpf` took 5 s;
 `xz -dc` took 2 s and the in-process `archive/tar` pass 1 s. `/bin/sh` from the
 in-process tree ran; ownership and modes matched; symlinks and hard links were
@@ -391,8 +392,9 @@ jails — rejected because `pf`, `lo1` and `zpool` are host-level operations.
 `pfctl -a` all work as root. The no-process jail parameter is `persist`, not
 `persistent`; the correction is recorded in
 [#63](https://github.com/geo-gaussian/harry-potter/issues/63). The fallback is
-not needed, so the E2E design stands. The probe output and logs are attached to
-the [spike/HP-056 release](https://github.com/geo-gaussian/harry-potter/releases/tag/spike/HP-056).
+not needed, so the E2E design stands. The evidence is in the
+[spike/HP-056 tag](https://github.com/geo-gaussian/harry-potter/tree/spike/HP-056)
+and its [Discussion](https://github.com/geo-gaussian/harry-potter/discussions/108).
 
 ## 📌 Resolved Inputs
 

@@ -12,6 +12,8 @@
 > (MVP core) covers `host-setup`, `pull`, `run`, `ps`, `exec`, `stop`, `rm`,
 > `images` and `rmi`.
 
+📚 Documentation and spike evidence: <https://geo-gaussian.github.io/harry-potter/>
+
 ## ✨ Intended Features
 
 Phases refer to the delivery plan in [BRD.md](./BRD.md).

@@ -124,9 +124,24 @@ closes with an unfinished item, the item stays unticked and is struck through, a
 follow-up cites the original. A follow-up that already exists is cited instead
 of being duplicated. Errors MUST surface explicitly, and documentation MUST be
 updated whenever verified behaviour changes. Spike and investigation work MUST
-be preserved as an annotated `spike/` tag, protected against updates and
-deletion, and published as a release carrying its output; a scratch branch is
-deleted only after that evidence is recorded.
+be preserved as a protected, annotated `spike/HP-NNN` tag whose commit contains
+the evidence: a README with the question, environment, commands, verdict and
+follow-ups, the exact `git diff --binary` patch against the recorded base
+commit, and the sanitised logs or other output. The spike issue records the
+timebox and outcome, and a closed, locked Discussion titled
+`Spike HP-NNN: <title>` links the tag and the issue. A Discussion MAY be opened
+first to frame the question and its context, but no spike work starts until the
+issue is assigned and In Progress. The initial Discussion post carries the
+question, context and impact; findings and the verdict belong in comments, and
+the issue stays brief: objective, timebox, definition of done and links. A
+GitHub release MUST NOT be used for spike evidence; releases are reserved for
+versioned product artefacts. A large binary that cannot live in the tagged
+commit MUST be stored in a durable evidence repository or other protected
+archive, with the Discussion linking it. A static Pages index MAY link the
+evidence but is never the record. A scratch branch is deleted only after the
+tag and evidence are recorded, and attachment files MUST pass
+`scripts/check-spike-assets.sh` before they are uploaded to a Discussion or
+Pages.
 
 Agents MUST open pull requests as drafts and MUST NOT mark one ready for review
 until they have audited the documentation for relevance, currency and
@@ -134,7 +149,8 @@ consistency, including links, commands, versions and claims. When review
 requests changes, the pull request MUST return to draft before the changes are
 made, and the audit MUST be repeated before it is marked ready again.
 Project-authored YAML files MUST use the `.yaml` extension; managed Spec Kit
-assets and archived evidence keep their upstream filenames.
+assets, tool-required filenames such as Jekyll's `docs/_config.yml`, and
+archived evidence keep their upstream filenames.
 
 ## ⚖️ Governance
 
@@ -161,4 +177,4 @@ MUST state its compliance with these principles and justify any deviation;
 unresolved violations block merge. This constitution takes effect for the version
 whose ratification date is recorded below.
 
-**Version**: 1.5.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-11
+**Version**: 1.6.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-12
