@@ -53,11 +53,13 @@ jobs:
       - name: Run tests with the per-package coverage gate
         run: make coverage-gate
       - name: Upload coverage to Codecov
+        if: always()
         uses: codecov/codecov-action@v7
         with:
           use_oidc: true
           files: ./coverage.out
-          fail_ci_if_error: true
+          # Reporting only; the per-package gate above is binding.
+          fail_ci_if_error: false
 
   e2e:
     name: E2E environment (freebsd/amd64)
