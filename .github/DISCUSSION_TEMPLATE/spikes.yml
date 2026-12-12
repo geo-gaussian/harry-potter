@@ -1,0 +1,53 @@
+title: "Spike HP-NNN: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A spike starts with the question and context only. Create the spike
+        issue after this discussion, link both ways, and do not start any
+        implementation work until the issue is assigned and In Progress.
+
+        Replace `HP-NNN` in the title with the ticket's HP number. See the
+        [spike evidence workflow](https://github.com/geo-gaussian/harry-potter/blob/main/DEVELOPMENT.md).
+
+  - type: textarea
+    id: question
+    attributes:
+      label: ❓ Question
+      description: What do we need to learn, and what decision does it inform?
+      placeholder: Can the isolated guest run the privileged probe we need?
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: 🧭 Context
+      description: Why this research matters and what would change depending on the answer.
+    validations:
+      required: true
+
+  - type: textarea
+    id: impact
+    attributes:
+      label: ⚠️ Impact
+      description: What happens if we guess or delay?
+    validations:
+      required: true
+
+  - type: input
+    id: timebox
+    attributes:
+      label: ⏱️ Proposed timebox
+      description: Optional. The issue records the agreed timebox.
+      placeholder: e.g. two hours
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: gate
+    attributes:
+      label: Workflow check
+      options:
+        - label: I understand this discussion is discovery, and no spike work starts until the linked issue is assigned and In Progress.
+          required: true
