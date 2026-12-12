@@ -62,7 +62,10 @@ Start every change from a ticket. If none exists, create one with the task
 template and its definition of done before branching, and cite it in the branch,
 commit subject and pull request. Scope discovered during delivery gets its own
 ticket before it merges. This is binding in the constitution, including for
-documentation and process changes.
+documentation and process changes. Dependabot-authored dependency updates are
+the only exception: they use the `HPDU` context prefix instead of a ticket and
+are still reviewed like any other change, as
+[DEVELOPMENT.md](./DEVELOPMENT.md) describes.
 
 ### 🚦 Definition of Ready
 
@@ -124,4 +127,6 @@ Start the subject with the ticket number and a gerund phrase, for example
 `HP-003: Adding the Phase 1 specification`. Capitalise the first word after the
 colon, use British spelling, omit the trailing full stop and keep the subject
 within 72 characters. Pull request titles use the same form because GitHub
-squash-merges with the pull request title.
+squash-merges with the pull request title. Dependabot-authored dependency
+updates use `HPDU: ` with the generated `Bump ...` subject instead; the ticket
+and gerund rules do not apply to those bot pull requests.
