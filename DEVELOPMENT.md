@@ -56,13 +56,14 @@ the `osExecRunner` wrapper are excluded. The exclusion list lives in
 gate with a single repository-wide percentage.
 
 The GitHub `test` job uploads `coverage.out` to Codecov with
-`codecov/codecov-action` over GitHub OIDC, so no repository token is stored; a
-failed upload fails the job. `codecov.yaml` mirrors the `main.go` exclusion and
-posts project and patch statuses against 100%, while the per-package script
-gate remains the binding check. Those statuses can be made required checks in
-branch protection once Codecov should block merges. The Forgejo workflow runs
-the gate without uploading. To confirm an upload, check the job log and the
-commit on codecov.io.
+`codecov/codecov-action` over GitHub OIDC, so no repository token is stored.
+Codecov is reporting only: its project and patch statuses are informational and
+an upload failure does not fail the Test job. The per-package script remains the
+only binding check. `codecov.yaml` ignores `main.go` and generated code, but
+path-based ignores cannot mirror the script's `osExecRunner` function exclusion,
+so the Codecov percentage is not authoritative. If branch protection is enabled,
+require the Test job, not Codecov. The Forgejo workflow runs the gate without
+uploading. To confirm an upload, check the job log and the commit on codecov.io.
 
 Run `make audit-tickets` before a phase review or release. It is read-only,
 uses your authenticated `gh`, and checks board membership, milestone
