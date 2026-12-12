@@ -8,13 +8,19 @@
 #
 # The default directory is bin/spikes. The check reports common secret patterns
 # without printing the matching text. It skips binary files. A pass is not a
-# guarantee: review every attachment manually before uploading it.
+# guarantee: review every attachment manually before uploading it. If the
+# default directory is absent, the check reports that nothing is staged and
+# exits successfully; a different missing directory is an error.
 
 set -eu
 
 dir=${1:-bin/spikes}
 
 if [ ! -d "$dir" ]; then
+	if [ "$dir" = "bin/spikes" ]; then
+		printf 'check-spike-assets: no staged attachments in %s; nothing to check\n' "$dir"
+		exit 0
+	fi
 	printf 'check-spike-assets: %s is not a directory\n' "$dir" >&2
 	exit 2
 fi

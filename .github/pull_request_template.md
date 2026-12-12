@@ -6,7 +6,7 @@ relevant issues or feature specifications. -->
 
 **Size:** N files, M added lines, excluding captured fixtures. Explain why the
 change cannot be split when it exceeds the guide in
-[CONTRIBUTING.md](CONTRIBUTING.md).
+[CONTRIBUTING.md](https://github.com/geo-gaussian/harry-potter/blob/main/CONTRIBUTING.md).
 
 ## 🧪 Testing
 
