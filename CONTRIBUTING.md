@@ -4,7 +4,7 @@
 
 Read [DEVELOPMENT.md](./DEVELOPMENT.md) for setup and checks,
 [BRD.md](./BRD.md) for the phased requirements baseline, and
-[ARCHITECTURE.md](./ARCHITECTURE.md) for the current scaffold and planned
+[ARCHITECTURE.md](./ARCHITECTURE.md) for the current structure and planned
 design. Coding agents should also follow [AGENTS.md](./AGENTS.md).
 
 ## 🧭 Making Changes
@@ -31,13 +31,14 @@ design. Coding agents should also follow [AGENTS.md](./AGENTS.md).
 
 ### 📏 Pull Request Size
 
-Keep each pull request to one ticket's work and within roughly 20 changed files
-and 800 added lines, excluding captured fixtures under `testdata/`. Split a
-story by task when it needs more, and treat a fixture capture or refresh as its
-own pull request, as [testdata/README.md](./testdata/README.md) requires. State
-the size in the description and explain why a larger change cannot be split.
-The guide is a review aid, not a CI gate; commits within a pull request should
-still map to tickets so a reviewer can read them one at a time.
+Keep each pull request to one ticket's work, except Dependabot's `HPDU` updates,
+and within roughly 20 changed files and 800 added lines, excluding captured
+fixtures under `testdata/`. Split a story by task when it needs more, and treat
+a fixture capture or refresh as its own pull request, as
+[testdata/README.md](./testdata/README.md) requires. State the size in the
+description and explain why a larger change cannot be split. The guide is a
+review aid, not a CI gate; commits within a pull request should still map to
+tickets so a reviewer can read them one at a time.
 
 ### 🔁 Carrying Over Unfinished Scope
 
@@ -97,10 +98,11 @@ is the issue-level rollup. Label the epic `type/epic` and the phase label;
 
 ### 📬 Pull Request Lifecycle
 
-Every pull request starts as a draft and stays there until its documentation
-audit passes. The audit is defined in [DEVELOPMENT.md](./DEVELOPMENT.md): links
-resolve, commands and versions match the repository, claims are current and
-prose follows the style rules.
+Every human- or agent-authored pull request starts as a draft and stays there
+until its documentation audit passes. Dependabot opens its own updates ready for
+review; review them and merge only after CI. The audit is defined in
+[DEVELOPMENT.md](./DEVELOPMENT.md): links resolve, commands and versions match
+the repository, claims are current and prose follows the style rules.
 
 If review requests changes, convert the pull request back to a draft before
 editing, then repeat the audit before marking it ready again. Only the
