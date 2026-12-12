@@ -233,12 +233,12 @@ the supporting output also belong in the issue and Discussion.
 ### 🔁 Migration Note
 
 Product releases are reserved for versioned artefacts (`v*`). The four
-historical spike releases are migrated to this model: their assets are copied to
-the evidence, Discussion and Pages homes, and the releases are marked
-pre-release as “Spike evidence — not a product release” until their deletion is
-confirmed. Their tags remain protected and their descriptions carry the
-verdict/evidence because they were reconstructed after the spike; future spikes
-follow the question-only Discussion and comment-based verdict above.
+historical spike releases are migrated to this model: their assets moved to the
+Discussions and the Pages index, and the releases were deleted after the upload
+was confirmed. Their protected `spike/HP-NNN` tags remain, and their Discussion
+descriptions carry the verdict and evidence because they were reconstructed after
+the spike; future spikes follow the question-only Discussion and comment-based
+verdict above.
 
 ## 📬 Pull Request Lifecycle
 
